@@ -1,0 +1,305 @@
+/*PALETA DE COLORES Y VARIABLES*/
+:root {
+    /* Identidad Python */
+    --python-blue: #3776ab;
+    --python-yellow: #ffde57;
+    --python-dark-blue: #2b5b84;
+    
+    /* Identidad UI (Morados) */
+    --ui-purple: #a29bfe;
+    --ui-purple-dark: #6c5ce7;
+    
+    /* Fondos (Gris Azulado Obscuro) */
+    --bg-dark: #1e272e;      /* Fondo general de la página */
+    --card-dark: #2f3640;    /* Fondo de los bloques/tarjetas */
+    --border-dark: #3d4652;  /* Bordes y relieve */
+    
+    /* Texto y Otros */
+    --text-light: #f5f6fa;
+    --white: #ffffff;
+}
+
+/*CONFIGURACIÓN GENERAL*/
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/*NAVEGACIÓN (HEADER)*/
+header {
+    background-color: var(--card-dark);
+    border-bottom: 2px solid var(--border-dark);
+    padding: 10px 0;
+    position: sticky;
+    top: 0;
+    
+}
+
+nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 0;
+    padding: 0;
+}
+
+nav a {
+    text-decoration: none;
+    color: var(--ui-purple);
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 0.9rem;
+    padding: 8px 16px;
+    border-radius: 12px;
+    transition: all 0.3s;
+}
+
+nav a:hover, nav a.active {
+    background-color: var(--border-dark);
+    color: var(--python-yellow);
+}
+
+/*CONTENEDORES Y TARJETAS*/
+.container {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 0 20px;
+    flex: 1;
+}
+
+.card {
+    background: var(--card-dark);
+    border: 2px solid var(--border-dark);
+    border-radius: 18px;
+    padding: 25px;
+    margin-bottom: 25px;
+    /* Relieve inferior tipo Duolingo */
+    border-bottom: 5px solid var(--border-dark);
+}
+
+h1, h2 {
+    color: var(--ui-purple);
+    margin-top: 0;
+}
+
+p {
+    line-height: 1.6;
+}
+
+/*BOTONES CON EFECTO*/
+.btn-primary, button {
+    background-color: var(--python-blue);
+    color: var(--white);
+    border: none;
+    padding: 15px 30px;
+    border-radius: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    border-bottom: 4px solid var(--python-dark-blue);
+    transition: all 0.1s;
+}
+
+.btn-primary:active, button:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
+
+.btn-primary:hover, button:hover {
+    background-color: var(--python-dark-blue);
+}
+
+/*PÁGINA DE LOGIN*/
+.login-page {
+    justify-content: center;
+    align-items: center;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-card {
+    text-align: center;
+}
+
+.form-group {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: var(--ui-purple);
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--bg-dark);
+    border: 2px solid var(--border-dark);
+    border-radius: 12px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    color: var(--white);
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--ui-purple);
+}
+
+/* RUTA DE APRENDIZAJE (MÓDULOS)*/
+.learning-path {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.module-node {
+    display: flex;
+    align-items: center;
+    background: var(--card-dark);
+    border: 2px solid var(--border-dark);
+    border-bottom: 5px solid var(--border-dark);
+    border-radius: 20px;
+    padding: 20px;
+    width: 100%;
+    max-width: 500px;
+    transition: transform 0.2s;
+}
+
+.module-node.current {
+    border-color: var(--python-yellow);
+    border-bottom-color: #d4b106;
+}
+
+.module-node.locked {
+    opacity: 0.6;
+}
+
+.node-icon {
+    width: 60px;
+    height: 60px;
+    background-color: var(--ui-purple-dark);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-right: 20px;
+    border-bottom: 4px solid #4834d4;
+}
+
+.module-node.locked .node-icon {
+    background-color: #4a4e52;
+    border-bottom-color: #2f353a;
+}
+
+.node-info h3 {
+    margin: 0;
+    color: var(--python-yellow);
+}
+
+.path-line {
+    width: 8px;
+    height: 40px;
+    background-color: var(--border-dark);
+    border-radius: 4px;
+}
+
+.btn-small {
+    margin-top: 10px;
+    padding: 8px 20px;
+    font-size: 0.8rem;
+    text-decoration: none;
+    background-color: var(--ui-purple-dark);
+    color: white;
+    border-radius: 10px;
+    border-bottom: 3px solid #4834d4;
+    display: inline-block;
+}
+
+/* FOOTER*/
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #636e72;
+    font-size: 0.8rem;
+}
+
+/* TABLA DE CALIFICACIONES */
+.stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.stats-table th, .stats-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.stats-table th {
+    color: var(--python-yellow);
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+
+/* CONTENEDOR DE MEDALLAS */
+.medals-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.medal-item {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-radius: 15px;
+    background: var(--bg-dark);
+    border: 2px solid var(--border-dark);
+}
+
+.medal-item.earned {
+    border-color: var(--python-yellow);
+}
+
+.medal-item.locked {
+    opacity: 0.5;
+}
+
+.medal-icon {
+    font-size: 2rem;
+    margin-right: 20px;
+}
+
+.medal-details h3 {
+    font-size: 1.1rem;
+    margin: 0;
+    color: var(--white);
+}
+
+.medal-details p {
+    font-size: 0.85rem;
+    margin: 5px 0 0 0;
+    color: #b2bec3;
+}

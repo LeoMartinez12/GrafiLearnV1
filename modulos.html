@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulos - GrafiLearn</title>
+    <link rel="icon" type="image/png" href="img/logo-tec.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <nav>
+            <ul>
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="modulos.html" class="active">Módulos</a></li>
+                <li><a href="perfil.html">Perfil</a></li>
+                <li><a href="documentacion.html">Ayuda</a></li>
+                <li><a href="login.html">Cerrar Sesión</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="card modules-header">
+            <h1>Ruta de Aprendizaje</h1>
+            <p>Supera cada desafío para convertirte en un experto en Graficación por Computadora.</p>
+        </section>
+
+        <div class="learning-path">
+            
+            <div class="module-node current">
+                <div class="node-info">
+                    <h3>1.- Primitivas Gráficas</h3>
+                    <p>Puntos, Líneas (DDA/Bresenham) y Círculos.</p>
+                    <a href="ejercicio1.html" class="btn-small">Empezar</a>
+                </div>
+            </div>
+
+            <div class="path-line"></div>
+
+            <div class="module-node locked">
+                <div class="node-info">
+                    <h3>2.- Transformaciones 2D</h3>
+                    <p>Traslación, Rotación y Escalamiento.</p>
+                    <span class="lock-tag">Bloqueado</span>
+                </div>
+            </div>
+
+            <div class="path-line"></div>
+
+            <div class="module-node locked">
+                <div class="node-info">
+                    <h3>3.- Rasterización y Color</h3>
+                    <p>Relleno de polígonos y Espacios de Color.</p>
+                    <span class="lock-tag">Bloqueado</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - Taller de Investigación I - Instituto Tecnológico de Morelia</p>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentación - GrafiLearn</title>
+    <link rel="icon" type="image/png" href="img/logo-tec.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <nav>
+            <ul>
+                <li><a href="index.html">Inicio</a></li>
+                <li><a href="modulos.html">Módulos</a></li>
+                <li><a href="perfil.html">Perfil</a></li>
+                <li><a href="documentacion.html" class="active">Ayuda</a></li>
+                <li><a href="login.html">Cerrar Sesión</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <h1>📖 Guía de Uso</h1>
+            <p>Bienvenido a GrafiLearn. Para completar tus módulos con éxito, sigue estas instrucciones:</p>
+            <ul class="guide-list">
+                <li><strong>Navegación:</strong> Usa el mapa de módulos para avanzar. No podrás acceder a un nivel si el anterior no ha sido aprobado.</li>
+                <li><strong>Editor:</strong> Escribe tu código en el panel izquierdo y presiona "Ejecutar" para ver el resultado en el Canvas.</li>
+                <li><strong>Desafíos:</strong> Al final de cada unidad verás un "Jefe Final". Completarlo te otorga una medalla única en tu perfil.</li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h2>🐍 Instalación de Python 3.x</h2>
+            <p>Para trabajar de forma local y realizar pruebas avanzadas, necesitas tener Python en tu sistema:</p>
+            <ol class="step-list">
+                <li>Ve al sitio oficial <a href="https://www.python.org/downloads/" target="_blank">python.org</a>.</li>
+                <li>Descarga la versión estable más reciente (recomendada 3.10 o superior).</li>
+                <li><strong>IMPORTANTE:</strong> Al instalar, marca la casilla que dice <strong>"Add Python to PATH"</strong>.</li>
+                <li>Verifica la instalación abriendo una terminal (CMD) y escribiendo: <code>python --version</code>.</li>
+            </ol>
+        </section>
+
+        <section class="card">
+            <h2>🎮 Instalación de Pygame</h2>
+            <p>Pygame es la librería que utilizaremos para la gestión de ventanas, eventos y renderizado de primitivas en tiempo real.</p>
+            <div class="code-block">
+                <p>Una vez instalado Python, ejecuta el siguiente comando en tu terminal:</p>
+                <code>pip install pygame</code>
+            </div>
+            <p style="margin-top: 15px;">Para verificar que todo está correcto, intenta correr este comando:</p>
+            <code>python -m pygame.examples.aliens</code>
+            <p>Si ves una ventana con un juego de aliens, ¡estás listo para graficar!</p>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 - Taller de Investigación I - Instituto Tecnológico de Morelia</p>
+    </footer>
+
+</body>
+</html>
