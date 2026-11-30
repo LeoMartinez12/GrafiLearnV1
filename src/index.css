@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-primary: #A50076;
+  --brand-hover: #8C0064;
+  --brand-ledge: #700050;
+  --brand-tint: #FDF2F8;
+  --text-main: #333333;
+  --text-muted: #6B7280;
+  --bg-app: #F7F7F7;
+  --bg-card: #FFFFFF;
+  --border-card: #E5E5E5;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Nunito', 'Inter', sans-serif;
+}
+
+/* Duolingo-inspired tactile 3D button utility classes */
+.btn-duo-primary {
+  background-color: #A50076;
+  color: #FFFFFF;
+  border-bottom: 4px solid #700050;
+  border-radius: 1rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.btn-duo-primary:hover:not(:disabled) {
+  background-color: #8C0064;
+}
+
+.btn-duo-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-duo-primary:disabled {
+  background-color: #E5E5E5;
+  color: #9CA3AF;
+  border-bottom-color: #D4D4D8;
+  cursor: not-allowed;
+}
+
+.btn-duo-secondary {
+  background-color: #FFFFFF;
+  color: #A50076;
+  border: 2px solid #E5E5E5;
+  border-bottom: 4px solid #D4D4D8;
+  border-radius: 1rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.btn-duo-secondary:hover:not(:disabled) {
+  background-color: #FDF2F8;
+  border-color: #FBCFE8;
+  border-bottom-color: #F472B6;
+}
+
+.btn-duo-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-duo-neutral {
+  background-color: #FFFFFF;
+  color: #333333;
+  border: 2px solid #E5E5E5;
+  border-bottom: 4px solid #D4D4D8;
+  border-radius: 1rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.btn-duo-neutral:hover:not(:disabled) {
+  background-color: #F7F7F7;
+}
+
+.btn-duo-neutral:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-duo-success {
+  background-color: #10B981;
+  color: #FFFFFF;
+  border-bottom: 4px solid #047857;
+  border-radius: 1rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.btn-duo-success:hover:not(:disabled) {
+  background-color: #059669;
+}
+
+.btn-duo-success:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-duo-danger {
+  background-color: #EF4444;
+  color: #FFFFFF;
+  border-bottom: 4px solid #B91C1C;
+  border-radius: 1rem;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: all 0.12s ease;
+}
+
+.btn-duo-danger:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+/* Soft light scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F7F7F7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
+}
+
+/* KaTeX light mode adjustments */
+.katex {
+  font-size: 1.04em !important;
+  color: #333333;
+}
