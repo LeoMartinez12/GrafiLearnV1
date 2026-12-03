@@ -4,7 +4,9 @@ import {
   AlertTriangle,
   ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
+  Code2,
   GraduationCap,
   Monitor,
   Play,
@@ -77,6 +79,7 @@ export const App: React.FC = () => {
   const [currentChallengeId, setCurrentChallengeId] = useState<number>(1);
   const [studioGridSize, setStudioGridSize] = useState<number>(32);
   const [rightTab, setRightTab] = useState<'canvas' | 'inspector'>('canvas');
+  const [mobileStudioPane, setMobileStudioPane] = useState<'guide' | 'code' | 'canvas'>('code');
   const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
   const [lastReward, setLastReward] = useState<{
     badge: BadgeInfo | null;
@@ -167,6 +170,10 @@ export const App: React.FC = () => {
     if (!res.error) {
       const report = validateAgainstOracle(res.pixels, expectedPixels);
       setValidationReport(report);
+      // On mobile screens, jump to Canvas tab so the user immediately sees the rasterized output
+      if (window.innerWidth < 1024) {
+        setMobileStudioPane('canvas');
+      }
 
       const reward = recordAttempt(
         currentChallenge.id,
@@ -242,7 +249,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen w-screen bg-[#F7F7F7] text-[#333333]">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333]">
       {/* VIEW 1: MINIMALIST DUOLINGO LANDING */}
       {activeView === 'landing' && (
         <LandingView
@@ -274,29 +281,29 @@ export const App: React.FC = () => {
 
       {/* VIEW 3: LESSON STUDIO WORKSPACE */}
       {activeView === 'studio' && (
-        <div className="h-screen w-screen flex flex-col bg-[#F7F7F7] overflow-hidden">
-          <header className="h-16 px-6 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between gap-4 shrink-0">
+        <div className="h-[100dvh] w-full flex flex-col bg-[#F7F7F7] overflow-hidden">
+          <header className="h-14 sm:h-16 px-3 sm:px-6 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between gap-2 sm:gap-4 shrink-0">
             <button
               onClick={() => setActiveView('curriculum')}
               title="Volver al Camino de Aprendizaje"
-              className="p-2 rounded-xl hover:bg-[#F7F7F7] text-[#6B7280] hover:text-[#333333] transition"
+              className="p-2 rounded-xl hover:bg-[#F7F7F7] text-[#6B7280] hover:text-[#333333] transition shrink-0"
             >
-              <X className="w-6 h-6 stroke-[2.5]" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
             </button>
 
-            <div className="flex-1 max-w-2xl flex items-center gap-3">
-              <div className="flex-1 h-4 bg-[#E5E5E5] rounded-full overflow-hidden p-0.5">
+            <div className="flex-1 max-w-2xl flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="flex-1 h-3.5 sm:h-4 bg-[#E5E5E5] rounded-full overflow-hidden p-0.5">
                 <div
                   className="h-full bg-[#A50076] rounded-full transition-all duration-500"
                   style={{ width: `${courseProgressPercent}%` }}
                 />
               </div>
               <span className="font-display font-black text-xs text-[#A50076] shrink-0">
-                Reto {currentChallenge.id}/{CHALLENGES.length}
+                {currentChallenge.id}/{CHALLENGES.length}
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
               <select
                 aria-label="Cambiar de Micro-Reto"
                 value={currentChallenge.id}
@@ -320,7 +327,7 @@ export const App: React.FC = () => {
 
               <div
                 title={sandboxMessage}
-                className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-display font-extrabold ${
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border text-[11px] sm:text-xs font-display font-extrabold ${
                   sandboxStatus === 'ready'
                     ? 'bg-[#ECFDF5] text-[#10B981] border-[#A7F3D0]'
                     : sandboxStatus === 'running'
@@ -329,7 +336,7 @@ export const App: React.FC = () => {
                 }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${
+                  className={`w-2 h-2 rounded-full shrink-0 ${
                     sandboxStatus === 'ready'
                       ? 'bg-[#10B981]'
                       : sandboxStatus === 'running'
@@ -337,19 +344,22 @@ export const App: React.FC = () => {
                       : 'bg-[#A50076] animate-pulse'
                   }`}
                 />
-                <span>
+                <span className="hidden sm:inline">
                   {sandboxStatus === 'ready'
                     ? 'Pyodide Listo'
                     : sandboxStatus === 'running'
                     ? 'Ejecutando...'
-                    : 'Cargando Pyodide...'}
+                    : 'Cargando...'}
+                </span>
+                <span className="sm:hidden">
+                  {sandboxStatus === 'ready' ? 'Listo' : sandboxStatus === 'running' ? '...' : 'WASM'}
                 </span>
               </div>
 
               <button
                 onClick={toggleTeacherMode}
                 title="Activar/Desactivar Modo Demostración Docente"
-                className={`px-3 py-1.5 rounded-xl font-display font-extrabold text-xs uppercase border-2 flex items-center gap-1.5 transition ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-xl font-display font-extrabold text-xs uppercase border-2 flex items-center gap-1.5 transition ${
                   gamification.teacherMode
                     ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                     : 'bg-[#FFFFFF] text-[#6B7280] border-[#E5E5E5]'
@@ -365,15 +375,65 @@ export const App: React.FC = () => {
             </div>
           </header>
 
-          <main className="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
-            <div className="lg:col-span-3 h-full min-h-0 overflow-hidden">
+          {/* MOBILE PANE SWITCHER (< lg): Guide | Code | Framebuffer */}
+          <div className="lg:hidden px-3 py-2 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] grid grid-cols-3 gap-1.5 shrink-0">
+            <button
+              onClick={() => setMobileStudioPane('guide')}
+              className={`py-2 px-2 rounded-xl font-display font-extrabold text-xs flex items-center justify-center gap-1.5 border-2 transition ${
+                mobileStudioPane === 'guide'
+                  ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
+                  : 'bg-[#F7F7F7] text-[#6B7280] border-transparent'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Guía</span>
+            </button>
+            <button
+              onClick={() => setMobileStudioPane('code')}
+              className={`py-2 px-2 rounded-xl font-display font-extrabold text-xs flex items-center justify-center gap-1.5 border-2 transition ${
+                mobileStudioPane === 'code'
+                  ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
+                  : 'bg-[#F7F7F7] text-[#6B7280] border-transparent'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              <span>Código</span>
+            </button>
+            <button
+              onClick={() => setMobileStudioPane('canvas')}
+              className={`py-2 px-2 rounded-xl font-display font-extrabold text-xs flex items-center justify-center gap-1.5 border-2 transition ${
+                mobileStudioPane === 'canvas'
+                  ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
+                  : 'bg-[#F7F7F7] text-[#6B7280] border-transparent'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              <span>Lienzo</span>
+              {validationReport && (
+                <span className="text-[10px] font-mono px-1 rounded bg-[#A50076] text-white">
+                  {validationReport.accuracy}%
+                </span>
+              )}
+            </button>
+          </div>
+
+          <main className="flex-1 min-h-0 p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
+            <div
+              className={`${
+                mobileStudioPane === 'guide' ? 'block' : 'hidden'
+              } lg:block lg:col-span-3 h-full min-h-0 overflow-hidden`}
+            >
               <TheoryPanel
                 challenge={currentChallenge}
                 isCompleted={gamification.completedChallenges.includes(currentChallenge.id)}
               />
             </div>
 
-            <div className="lg:col-span-5 h-full min-h-0 overflow-hidden">
+            <div
+              className={`${
+                mobileStudioPane === 'code' ? 'block' : 'hidden'
+              } lg:block lg:col-span-5 h-full min-h-0 overflow-hidden`}
+            >
               <CodeEditorPanel
                 code={currentCode}
                 onChangeCode={handleCodeChange}
@@ -385,12 +445,16 @@ export const App: React.FC = () => {
               />
             </div>
 
-            <div className="lg:col-span-4 h-full min-h-0 flex flex-col bg-[#FFFFFF] border-2 border-[#E5E5E5] rounded-2xl overflow-hidden">
-              <div className="h-12 px-4 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2">
+            <div
+              className={`${
+                mobileStudioPane === 'canvas' ? 'flex' : 'hidden'
+              } lg:flex lg:col-span-4 h-full min-h-0 flex-col bg-[#FFFFFF] border-2 border-[#E5E5E5] rounded-2xl overflow-hidden`}
+            >
+              <div className="h-12 px-3 sm:px-4 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     onClick={() => setRightTab('canvas')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
                       rightTab === 'canvas'
                         ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                         : 'bg-[#F7F7F7] text-[#6B7280] border-[#E5E5E5] hover:text-[#333333]'
@@ -402,14 +466,14 @@ export const App: React.FC = () => {
 
                   <button
                     onClick={() => setRightTab('inspector')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
+                    className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
                       rightTab === 'inspector'
                         ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                         : 'bg-[#F7F7F7] text-[#6B7280] border-[#E5E5E5] hover:text-[#333333]'
                     }`}
                   >
                     <Sigma className="w-3.5 h-3.5" />
-                    <span>Inspector Matemático</span>
+                    <span>Inspector</span>
                     {executionResult && executionResult.steps.length > 0 && (
                       <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#A50076] text-white">
                         {executionResult.steps.length}
@@ -444,20 +508,20 @@ export const App: React.FC = () => {
           </main>
 
           <footer
-            className={`h-24 px-6 border-t-2 flex items-center justify-between gap-4 shrink-0 transition-colors duration-300 ${
+            className={`min-h-[4.5rem] sm:h-24 px-3 sm:px-6 py-2.5 sm:py-0 border-t-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4 shrink-0 transition-colors duration-300 ${
               isPassed
                 ? 'bg-[#D1FAE5] border-[#6EE7B7]'
                 : 'bg-[#FFFFFF] border-[#E5E5E5]'
             }`}
           >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <button
                 onClick={handleResetCode}
                 disabled={isRunning}
-                className="btn-duo-neutral px-4 py-2.5 text-xs flex items-center gap-2"
+                className="btn-duo-neutral px-3 sm:px-4 py-2 sm:py-2.5 text-xs flex items-center gap-1.5"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>REINICIAR</span>
+                <span className="hidden sm:inline">REINICIAR</span>
               </button>
 
               {isRunning && (
@@ -467,28 +531,29 @@ export const App: React.FC = () => {
                       'Ejecución detenida manualmente por el estudiante (Kill Worker).'
                     )
                   }
-                  className="btn-duo-danger px-4 py-2.5 text-xs flex items-center gap-2"
+                  className="btn-duo-danger px-3 sm:px-4 py-2 sm:py-2.5 text-xs flex items-center gap-1.5"
                 >
                   <Square className="w-4 h-4 fill-current" />
-                  <span>DETENER (KILL WORKER)</span>
+                  <span className="hidden sm:inline">DETENER (KILL WORKER)</span>
+                  <span className="sm:hidden">DETENER</span>
                 </button>
               )}
 
               {isPassed && (
-                <div className="flex items-center gap-3 pl-2">
-                  <div className="w-11 h-11 rounded-2xl bg-[#10B981] text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <CheckCircle2 className="w-7 h-7 stroke-[2.5]" />
+                <div className="flex items-center gap-2 sm:gap-3 sm:pl-2">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-[#10B981] text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <CheckCircle2 className="w-5 h-5 sm:w-7 sm:h-7 stroke-[2.5]" />
                   </div>
                   <div>
-                    <div className="font-display font-black text-base text-[#065F46] flex items-center gap-2">
-                      <span>¡Reto Superado con 100% de Precisión!</span>
+                    <div className="font-display font-black text-xs sm:text-base text-[#065F46] flex items-center gap-1.5 flex-wrap">
+                      <span>¡100% Correcto!</span>
                       {lastReward && (
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FFFFFF] text-[#10B981] border border-[#6EE7B7] flex items-center gap-1">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#FFFFFF] text-[#10B981] border border-[#6EE7B7] flex items-center gap-1">
                           <Sparkles className="w-3 h-3" />+{lastReward.xpGained} XP
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-display font-bold text-[#047857] flex items-center gap-1.5">
+                    <div className="hidden sm:flex text-xs font-display font-bold text-[#047857] items-center gap-1.5">
                       <Award className="w-3.5 h-3.5" />
                       <span>Insignia desbloqueada: {currentChallenge.badgeTitle}</span>
                     </div>
@@ -497,7 +562,7 @@ export const App: React.FC = () => {
               )}
 
               {!isPassed && validationReport && (
-                <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-xs">
+                <div className="hidden md:flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-xs">
                   <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />
                   <span className="font-display font-bold text-[#92400E]">
                     Precisión actual: {validationReport.accuracy}%. Activa &quot;Modo Diff (Oráculo)&quot; en el lienzo para ver los píxeles faltantes.
@@ -506,12 +571,12 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 ml-auto">
               {isPassed && (
                 <button
                   onClick={handleRunAndValidate}
                   disabled={isLoading || isRunning}
-                  className="btn-duo-neutral px-4 py-3 text-xs hidden sm:flex items-center gap-1.5"
+                  className="btn-duo-neutral px-4 py-3 text-xs hidden md:flex items-center gap-1.5"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>VOLVER A EJECUTAR</span>
@@ -527,12 +592,15 @@ export const App: React.FC = () => {
                       setActiveView('badges');
                     }
                   }}
-                  className="btn-duo-success px-7 py-3.5 text-sm flex items-center gap-2"
+                  className="btn-duo-success px-4 sm:px-7 py-2.5 sm:py-3.5 text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2"
                 >
-                  <span>
+                  <span className="hidden sm:inline">
                     {hasNextChallenge
                       ? 'CONTINUAR AL SIGUIENTE RETO'
                       : 'VER VITRINA DE LOGROS'}
+                  </span>
+                  <span className="sm:hidden">
+                    {hasNextChallenge ? 'SIGUIENTE RETO' : 'VER LOGROS'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -540,15 +608,15 @@ export const App: React.FC = () => {
                 <button
                   onClick={handleRunAndValidate}
                   disabled={isLoading || isRunning}
-                  className="btn-duo-primary px-8 py-3.5 text-sm flex items-center gap-2"
+                  className="btn-duo-primary px-5 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-sm flex items-center gap-2"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>
                     {isLoading
-                      ? 'CARGANDO PYODIDE...'
+                      ? 'CARGANDO...'
                       : isRunning
                       ? 'EJECUTANDO...'
-                      : 'COMPROBAR / EJECUTAR'}
+                      : 'COMPROBAR'}
                   </span>
                 </button>
               )}
@@ -569,6 +637,9 @@ export const App: React.FC = () => {
           xpProgressPercent={xpProgressPercent}
           averageAccuracy={averageAccuracy}
           onOpenChallenge={handleOpenChallengeInStudio}
+          currentStudent={currentStudent}
+          onOpenAuthModal={() => handleOpenAuth('login')}
+          onLogoutStudent={logoutStudent}
         />
       )}
 
@@ -586,6 +657,9 @@ export const App: React.FC = () => {
           onStopExecution={() =>
             stopExecution('Ejecución del Lienzo Libre detenida manualmente (Kill Worker).')
           }
+          currentStudent={currentStudent}
+          onOpenAuthModal={() => handleOpenAuth('login')}
+          onLogoutStudent={logoutStudent}
         />
       )}
 

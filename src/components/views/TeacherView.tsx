@@ -132,8 +132,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   const pendingCount = classroom.students.filter((s) => s.status === 'pending').length;
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
-      {/* Left Navigation Sidebar */}
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
+      {/* Left Navigation Sidebar / Mobile Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
@@ -146,14 +146,14 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
 
       {/* Toast Floating Banner */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl bg-[#10B981] border-b-4 border-[#047857] text-white font-display font-extrabold text-xs shadow-xl flex items-center gap-2.5">
+        <div className="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:right-6 z-50 px-5 py-3.5 rounded-2xl bg-[#10B981] border-b-4 border-[#047857] text-white font-display font-extrabold text-xs shadow-xl flex items-center gap-2.5">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-8 space-y-8">
+      <div className="flex-1 min-w-0 max-w-6xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8 pb-24 lg:pb-10 space-y-6 sm:space-y-8">
         {/* TOP HEADER & CLASSROOM DEMO MODE SWITCH */}
         <section className="p-6 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -269,7 +269,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
             </div>
           </div>
 
-          <div className="px-4 py-2.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] flex items-center justify-between text-xs font-mono text-[#6B7280] overflow-x-auto">
+          <div className="px-4 py-2.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] flex items-center justify-between text-xs font-mono text-[#6B7280] break-all">
             <span>URL de Invitación: <strong className="text-[#A50076]">{inviteUrl}</strong></span>
           </div>
         </section>

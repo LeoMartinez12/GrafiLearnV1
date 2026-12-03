@@ -427,15 +427,15 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       )}
 
       {/* Main Framebuffer Interactive Viewport */}
-      <div className="flex-1 overflow-auto flex items-center justify-center p-4 bg-[#F7F7F7]">
-        <div className="relative rounded-2xl overflow-hidden border-2 border-[#E5E5E5] bg-[#FFFFFF] p-2.5 shadow-sm">
+      <div className="flex-1 overflow-auto flex items-center justify-center p-2.5 sm:p-4 bg-[#F7F7F7]">
+        <div className="relative max-w-full rounded-2xl overflow-hidden border-2 border-[#E5E5E5] bg-[#FFFFFF] p-2 sm:p-2.5 shadow-sm">
           <canvas
             ref={canvasRef}
             width={canvasWidth}
             height={canvasHeight}
             onMouseMove={handleMouseMove}
             onMouseLeave={() => setHoverInfo(null)}
-            className="cursor-crosshair block"
+            className="cursor-crosshair block max-w-full h-auto"
           />
         </div>
       </div>

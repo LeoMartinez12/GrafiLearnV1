@@ -14,7 +14,7 @@ import {
   Trophy,
   Zap,
 } from 'lucide-react';
-import { BadgeInfo, GamificationState } from '../../types/gamification';
+import { BadgeInfo, GamificationState, StudentAccount } from '../../types/gamification';
 import { BADGE_CATALOG, getTechnicalRank } from '../../hooks/useGamification';
 import { AppView, ChallengeDefinition } from '../../types/challenge';
 import { Navbar } from '../Navbar';
@@ -29,6 +29,9 @@ interface BadgesViewProps {
   xpProgressPercent: number;
   averageAccuracy: number;
   onOpenChallenge: (challengeId: number) => void;
+  currentStudent?: StudentAccount | null;
+  onOpenAuthModal?: () => void;
+  onLogoutStudent?: () => void;
 }
 
 export const BadgesView: React.FC<BadgesViewProps> = ({
@@ -41,6 +44,9 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
   xpProgressPercent,
   averageAccuracy,
   onOpenChallenge,
+  currentStudent,
+  onOpenAuthModal,
+  onLogoutStudent,
 }) => {
   const rank = getTechnicalRank(
     gamification.level,
@@ -65,17 +71,20 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
-      {/* Left Fixed Navigation Sidebar */}
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
+      {/* Left Fixed Navigation Sidebar / Mobile Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
         gamification={gamification}
         totalChallenges={challenges.length}
+        currentStudent={currentStudent}
+        onOpenAuthModal={onOpenAuthModal}
+        onLogoutStudent={onLogoutStudent}
       />
 
       {/* Main Content Container */}
-      <div className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-8 py-8 space-y-8">
+      <div className="flex-1 min-w-0 max-w-5xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8 pb-24 lg:pb-10 space-y-6 sm:space-y-8">
         {/* STUDENT PROFILE HEADER CARD */}
         <section className="p-6 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 flex items-center gap-4">

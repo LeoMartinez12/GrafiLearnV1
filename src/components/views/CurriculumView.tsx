@@ -52,14 +52,14 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
 }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('u1-1.3');
 
-  // Horizontal sinusoidal offsets for Duolingo path look
+  // Horizontal sinusoidal offsets for Duolingo path look (gentler on small phones)
   const zigzagOffsets = [
     'translate-x-0',
-    '-translate-x-10',
+    '-translate-x-6 sm:-translate-x-10',
     'translate-x-0',
-    'translate-x-10',
+    'translate-x-6 sm:translate-x-10',
     'translate-x-0',
-    '-translate-x-10',
+    '-translate-x-6 sm:-translate-x-10',
   ];
 
   const renderSyllabusNode = (node: SyllabusNodeItem, indexInUnit: number) => {
@@ -96,53 +96,55 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
     return (
       <div
         key={node.id}
-        className={`relative flex flex-col items-center ${offsetClass} transition-transform`}
+        className="relative w-full flex flex-col items-center"
       >
-        {/* Floating "¡ACTUAL!" bounce pill on active current playable node */}
-        {isCurrent && !isPopoverOpen && (
-          <div className="mb-2 px-3 py-1 rounded-xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-sm font-display font-extrabold text-xs text-[#A50076] uppercase tracking-wider animate-bounce">
-            ¡RETO ACTIVO!
+        <div className={`flex flex-col items-center ${offsetClass} transition-transform`}>
+          {/* Floating "¡ACTUAL!" bounce pill on active current playable node */}
+          {isCurrent && !isPopoverOpen && (
+            <div className="mb-2 px-3 py-1 rounded-xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-sm font-display font-extrabold text-xs text-[#A50076] uppercase tracking-wider animate-bounce">
+              ¡RETO ACTIVO!
+            </div>
+          )}
+
+          {/* 3D Tactile Circular Path Button */}
+          <button
+            onClick={() => setSelectedNodeId(isPopoverOpen ? null : node.id)}
+            aria-label={node.title}
+            className={`w-20 h-20 rounded-full flex items-center justify-center transition-all active:translate-y-[3px] active:border-b-[3px] shadow-sm ${nodeCircleStyle} ${
+              isCurrent ? 'ring-8 ring-[#FDF2F8]' : ''
+            }`}
+          >
+            {completed ? (
+              <Check className="w-9 h-9 stroke-[3]" />
+            ) : isPlayable && unlocked ? (
+              <Star className="w-8 h-8 fill-current" />
+            ) : isPlayable ? (
+              <Lock className="w-7 h-7" />
+            ) : (
+              <Clock className="w-7 h-7" />
+            )}
+          </button>
+
+          {/* Node Caption + Badge (Activo vs Próximamente) */}
+          <div className="mt-2 flex flex-col items-center text-center max-w-[210px] sm:max-w-[220px]">
+            <span className="font-display font-extrabold text-sm text-[#333333] leading-snug">
+              {node.title}
+            </span>
+            {isPlayable ? (
+              <span className="mt-1 text-[10px] font-display font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#FDF2F8] text-[#A50076] border border-[#FBCFE8]">
+                Reto Jugable {node.challengeId}
+              </span>
+            ) : (
+              <span className="mt-1 text-[10px] font-display font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#F7F7F7] text-[#6B7280] border border-[#E5E5E5]">
+                Próximamente
+              </span>
+            )}
           </div>
-        )}
-
-        {/* 3D Tactile Circular Path Button */}
-        <button
-          onClick={() => setSelectedNodeId(isPopoverOpen ? null : node.id)}
-          aria-label={node.title}
-          className={`w-20 h-20 rounded-full flex items-center justify-center transition-all active:translate-y-[3px] active:border-b-[3px] shadow-sm ${nodeCircleStyle} ${
-            isCurrent ? 'ring-8 ring-[#FDF2F8]' : ''
-          }`}
-        >
-          {completed ? (
-            <Check className="w-9 h-9 stroke-[3]" />
-          ) : isPlayable && unlocked ? (
-            <Star className="w-8 h-8 fill-current" />
-          ) : isPlayable ? (
-            <Lock className="w-7 h-7" />
-          ) : (
-            <Clock className="w-7 h-7" />
-          )}
-        </button>
-
-        {/* Node Caption + Badge (Activo vs Próximamente) */}
-        <div className="mt-2 flex flex-col items-center text-center max-w-[220px]">
-          <span className="font-display font-extrabold text-sm text-[#333333] leading-snug">
-            {node.title}
-          </span>
-          {isPlayable ? (
-            <span className="mt-1 text-[10px] font-display font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#FDF2F8] text-[#A50076] border border-[#FBCFE8]">
-              Reto Jugable {node.challengeId}
-            </span>
-          ) : (
-            <span className="mt-1 text-[10px] font-display font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#F7F7F7] text-[#6B7280] border border-[#E5E5E5]">
-              Próximamente
-            </span>
-          )}
         </div>
 
-        {/* Clean Duolingo Popover Card */}
+        {/* Clean Centered Duolingo Popover Card (never clips off-screen on mobile) */}
         {isPopoverOpen && (
-          <div className="mt-3 w-80 p-4 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-xl z-30 text-left space-y-3">
+          <div className="mt-3 w-full max-w-xs sm:w-80 p-4 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-xl z-30 text-left space-y-3">
             {isPlayable && challenge ? (
               <>
                 <div className="flex items-center justify-between gap-2">
@@ -214,8 +216,8 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
-      {/* Left Fixed Navigation Sidebar */}
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
+      {/* Left Fixed Navigation Sidebar / Mobile Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
@@ -227,9 +229,9 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
       />
 
       {/* Center & Right Columns Container */}
-      <div className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="flex-1 min-w-0 max-w-6xl mx-auto w-full px-4 sm:px-8 py-5 sm:py-6 pb-24 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Center Column: Official 5-Unit SCC-1010 Learning Path (7 cols) */}
-        <main className="lg:col-span-7 space-y-12 pb-16">
+        <main className="lg:col-span-7 min-w-0 w-full space-y-10 sm:space-y-12">
           {/* Official Subject Title Strip */}
           <div className="p-4 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2">
             <div>

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
+  Code2,
   Flame,
   Monitor,
   Palette,
@@ -14,7 +15,7 @@ import { FramebufferCanvas } from '../FramebufferCanvas';
 import { MathInspector } from '../MathInspector';
 import { CHALLENGES, DEFAULT_PLAYGROUND_CODE } from '../../data/challenges';
 import { AppView, CodeExampleSnippet } from '../../types/challenge';
-import { GamificationState } from '../../types/gamification';
+import { GamificationState, StudentAccount } from '../../types/gamification';
 import { Navbar } from '../Navbar';
 
 interface PlaygroundViewProps {
@@ -27,6 +28,9 @@ interface PlaygroundViewProps {
   executionResult: ExecutionResult | null;
   onRunCode: (code: string, width: number, height: number) => Promise<ExecutionResult>;
   onStopExecution: () => void;
+  currentStudent?: StudentAccount | null;
+  onOpenAuthModal?: () => void;
+  onLogoutStudent?: () => void;
 }
 
 const COLOR_PALETTES: { name: string; colors: string[] }[] = [
@@ -167,16 +171,24 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
   executionResult,
   onRunCode,
   onStopExecution,
+  currentStudent,
+  onOpenAuthModal,
+  onLogoutStudent,
 }) => {
   const [gridSize, setGridSize] = useState<number>(32);
   const [rightTab, setRightTab] = useState<'canvas' | 'inspector'>('canvas');
+  const [mobilePane, setMobilePane] = useState<'code' | 'canvas'>('code');
   const [activePaletteIdx, setActivePaletteIdx] = useState<number>(0);
 
   const isRunning = sandboxStatus === 'running';
   const isLoading = sandboxStatus === 'loading';
 
   const handleRun = useCallback(() => {
-    onRunCode(code, gridSize, gridSize);
+    onRunCode(code, gridSize, gridSize).then(() => {
+      if (window.innerWidth < 1024) {
+        setMobilePane('canvas');
+      }
+    });
   }, [onRunCode, code, gridSize]);
 
   const handleApplyPalette = (idx: number) => {
@@ -193,36 +205,39 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
   };
 
   return (
-    <div className="h-screen w-screen bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row overflow-hidden">
-      {/* Left Navigation Sidebar */}
+    <div className="h-[100dvh] w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row pb-[64px] lg:pb-0">
+      {/* Left Navigation Sidebar / Mobile Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
         gamification={gamification}
         totalChallenges={CHALLENGES.length}
+        currentStudent={currentStudent}
+        onOpenAuthModal={onOpenAuthModal}
+        onLogoutStudent={onLogoutStudent}
       />
 
       {/* Right Main Area */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {/* Top Controls Header Card */}
-        <div className="px-6 py-3 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#FDF2F8] border border-[#FBCFE8] flex items-center justify-center text-[#A50076]">
-              <Flame className="w-5 h-5" />
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#FDF2F8] border border-[#FBCFE8] flex items-center justify-center text-[#A50076] shrink-0">
+              <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h1 className="font-display font-black text-base text-[#333333]">
+            <div className="min-w-0">
+              <h1 className="font-display font-black text-sm sm:text-base text-[#333333] truncate">
                 Lienzo Libre
               </h1>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-[11px] sm:text-xs text-[#6B7280] truncate">
                 Práctica abierta sin reglas para experimentar con píxeles y algoritmos
               </p>
             </div>
           </div>
 
           {/* Palette & Grid Size Controls */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <div className="flex items-center gap-1.5 bg-[#F7F7F7] border border-[#E5E5E5] rounded-xl px-2.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="hidden sm:flex items-center gap-1.5 bg-[#F7F7F7] border border-[#E5E5E5] rounded-xl px-2.5 py-1.5">
               <Palette className="w-3.5 h-3.5 text-[#A50076]" />
               <span className="font-display font-bold text-[#6B7280]">Paleta:</span>
               {COLOR_PALETTES.map((p, idx) => (
@@ -244,18 +259,18 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
                       />
                     ))}
                   </span>
-                  <span className="hidden sm:inline">{p.name}</span>
+                  <span className="hidden xl:inline">{p.name}</span>
                 </button>
               ))}
             </div>
 
-            <div className="flex items-center gap-1 bg-[#F7F7F7] border border-[#E5E5E5] rounded-xl px-2.5 py-1.5 font-display font-extrabold">
-              <span className="text-[#6B7280]">Rejilla:</span>
+            <div className="flex items-center gap-1 bg-[#F7F7F7] border border-[#E5E5E5] rounded-xl px-2 py-1 font-display font-extrabold overflow-x-auto max-w-full">
+              <span className="text-[#6B7280] hidden sm:inline">Rejilla:</span>
               {[16, 24, 32, 48, 64].map((sz) => (
                 <button
                   key={sz}
                   onClick={() => setGridSize(sz)}
-                  className={`px-2 py-0.5 rounded-lg transition ${
+                  className={`px-1.5 sm:px-2 py-0.5 rounded-lg text-[11px] sm:text-xs transition ${
                     gridSize === sz
                       ? 'bg-[#A50076] text-white'
                       : 'text-[#6B7280] hover:text-[#333333]'
@@ -268,9 +283,39 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
           </div>
         </div>
 
+        {/* MOBILE PANE SWITCHER (< lg): Code | Canvas */}
+        <div className="lg:hidden px-3 py-2 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] grid grid-cols-2 gap-2 shrink-0">
+          <button
+            onClick={() => setMobilePane('code')}
+            className={`py-2 px-3 rounded-xl font-display font-extrabold text-xs flex items-center justify-center gap-1.5 border-2 transition ${
+              mobilePane === 'code'
+                ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
+                : 'bg-[#F7F7F7] text-[#6B7280] border-transparent'
+            }`}
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            <span>Editor Python</span>
+          </button>
+          <button
+            onClick={() => setMobilePane('canvas')}
+            className={`py-2 px-3 rounded-xl font-display font-extrabold text-xs flex items-center justify-center gap-1.5 border-2 transition ${
+              mobilePane === 'canvas'
+                ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
+                : 'bg-[#F7F7F7] text-[#6B7280] border-transparent'
+            }`}
+          >
+            <Monitor className="w-3.5 h-3.5" />
+            <span>Lienzo ({gridSize}×{gridSize})</span>
+          </button>
+        </div>
+
         {/* 2-Card Workspace */}
-        <div className="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
-          <div className="lg:col-span-6 h-full min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
+          <div
+            className={`${
+              mobilePane === 'code' ? 'block' : 'hidden'
+            } lg:block lg:col-span-6 h-full min-h-0 overflow-hidden`}
+          >
             <CodeEditorPanel
               code={code}
               onChangeCode={onChangeCode}
@@ -282,12 +327,16 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
             />
           </div>
 
-          <div className="lg:col-span-6 h-full min-h-0 flex flex-col bg-[#FFFFFF] border-2 border-[#E5E5E5] rounded-2xl overflow-hidden">
-            <div className="h-12 px-4 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between shrink-0">
+          <div
+            className={`${
+              mobilePane === 'canvas' ? 'flex' : 'hidden'
+            } lg:flex lg:col-span-6 h-full min-h-0 flex-col bg-[#FFFFFF] border-2 border-[#E5E5E5] rounded-2xl overflow-hidden`}
+          >
+            <div className="h-12 px-3 sm:px-4 bg-[#FFFFFF] border-b-2 border-[#E5E5E5] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setRightTab('canvas')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
                     rightTab === 'canvas'
                       ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                       : 'bg-[#F7F7F7] text-[#6B7280] border-[#E5E5E5] hover:text-[#333333]'
@@ -299,14 +348,14 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
 
                 <button
                   onClick={() => setRightTab('inspector')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-display font-extrabold flex items-center gap-1.5 transition border ${
                     rightTab === 'inspector'
                       ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                       : 'bg-[#F7F7F7] text-[#6B7280] border-[#E5E5E5] hover:text-[#333333]'
                   }`}
                 >
                   <Sigma className="w-3.5 h-3.5" />
-                  <span>Inspector Matemático</span>
+                  <span>Inspector</span>
                   {executionResult && executionResult.steps.length > 0 && (
                     <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[#A50076] text-white">
                       {executionResult.steps.length}
@@ -339,24 +388,25 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
         </div>
 
         {/* Duolingo-style Bottom Action Footer */}
-        <footer className="h-20 px-6 bg-[#FFFFFF] border-t-2 border-[#E5E5E5] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
+        <footer className="h-16 sm:h-20 px-3 sm:px-6 bg-[#FFFFFF] border-t-2 border-[#E5E5E5] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => onChangeCode(DEFAULT_PLAYGROUND_CODE)}
               disabled={isRunning}
-              className="btn-duo-neutral px-4 py-2.5 text-xs flex items-center gap-2"
+              className="btn-duo-neutral px-3 sm:px-4 py-2 sm:py-2.5 text-xs flex items-center gap-1.5"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>REINICIAR</span>
+              <span className="hidden sm:inline">REINICIAR</span>
             </button>
 
             {isRunning && (
               <button
                 onClick={onStopExecution}
-                className="btn-duo-danger px-4 py-2.5 text-xs flex items-center gap-2"
+                className="btn-duo-danger px-3 sm:px-4 py-2 sm:py-2.5 text-xs flex items-center gap-1.5"
               >
                 <Square className="w-4 h-4 fill-current" />
-                <span>DETENER (KILL WORKER)</span>
+                <span className="hidden sm:inline">DETENER (KILL WORKER)</span>
+                <span className="sm:hidden">DETENER</span>
               </button>
             )}
           </div>
@@ -364,15 +414,15 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
           <button
             onClick={handleRun}
             disabled={isLoading || isRunning}
-            className="btn-duo-primary px-7 py-3 text-sm flex items-center gap-2"
+            className="btn-duo-primary px-5 sm:px-7 py-2.5 sm:py-3 text-xs sm:text-sm flex items-center gap-2"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>
               {isLoading
-                ? 'CARGANDO PYODIDE...'
+                ? 'CARGANDO...'
                 : isRunning
                 ? 'EJECUTANDO...'
-                : 'EJECUTAR EN FRAMEBUFFER'}
+                : 'EJECUTAR'}
             </span>
           </button>
         </footer>
