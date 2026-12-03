@@ -8,11 +8,20 @@ export type AppView =
   | 'playground'
   | 'teacher';
 
+export type ChallengeTrack = 'official' | 'deepening';
+
 export interface ChallengeFormula {
   label: string;
   latex: string;
   expression: string;
   explanation: string;
+}
+
+export interface ChallengeHintLevel {
+  level: 1 | 2 | 3;
+  title: string;
+  content: string;
+  codeSkeleton?: string;
 }
 
 export interface CodeExampleSnippet {
@@ -25,7 +34,8 @@ export interface ChallengeDefinition {
   id: number;
   unitId: number;
   unitTitle: string;
-  topicCode: string; // e.g., "1.3", "1.4", "2.1 - 2.2"
+  topicCode: string;
+  track: ChallengeTrack; // 'official' -> Oficial SCC-1010 | 'deepening' -> Profundización
   slug: string;
   title: string;
   subtitle: string;
@@ -41,7 +51,8 @@ export interface ChallengeDefinition {
   formulas: ChallengeFormula[];
   objective: string;
   tasks: string[];
-  hints: string[];
+  hints: string[]; // Legacy summary list
+  hintLevels: [ChallengeHintLevel, ChallengeHintLevel, ChallengeHintLevel];
   starterCode: string;
   solutionCode: string;
   quickExamples: CodeExampleSnippet[];
@@ -59,6 +70,7 @@ export interface SyllabusNodeItem {
   title: string;
   subtitle: string;
   isPlayable: boolean;
+  track?: ChallengeTrack;
   challengeId?: number;
   quickTheoryNote?: string;
 }

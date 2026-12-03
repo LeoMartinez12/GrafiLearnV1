@@ -2,22 +2,24 @@ import React from 'react';
 import {
   Award,
   Compass,
-  Cpu,
   Flame,
   GraduationCap,
   Home,
+  Lightbulb,
   LogIn,
   LogOut,
   UserCheck,
+  Zap,
 } from 'lucide-react';
 import { AppView } from '../types/challenge';
-import { GamificationState, StudentAccount } from '../types/gamification';
+import { GamificationState, StudentAccount, TeacherMultiplier } from '../types/gamification';
 
 interface SidebarNavProps {
   activeView: AppView;
   onSelectView: (view: AppView) => void;
   gamification: GamificationState;
   totalChallenges: number;
+  xpMultiplier?: TeacherMultiplier;
   currentStudent?: StudentAccount | null;
   onOpenAuthModal?: () => void;
   onLogoutStudent?: () => void;
@@ -28,114 +30,113 @@ export const Navbar: React.FC<SidebarNavProps> = ({
   onSelectView,
   gamification,
   totalChallenges,
+  xpMultiplier = 1,
   currentStudent,
   onOpenAuthModal,
   onLogoutStudent,
 }) => {
-  const navItems: {
+  const mobileNavItems: {
     id: AppView;
     label: string;
-    shortLabel: string;
+    icon: React.ReactNode;
+  }[] = [
+    { id: 'curriculum', label: 'Aprender', icon: <Compass className="w-5 h-5" /> },
+    { id: 'badges', label: 'Logros', icon: <Award className="w-5 h-5" /> },
+    { id: 'playground', label: 'Lienzo', icon: <Flame className="w-5 h-5" /> },
+    { id: 'teacher', label: 'Docente', icon: <GraduationCap className="w-5 h-5" /> },
+  ];
+
+  const desktopNavItems: {
+    id: AppView;
+    label: string;
     icon: React.ReactNode;
     badge?: string;
   }[] = [
     {
       id: 'curriculum',
       label: 'Aprender',
-      shortLabel: 'Aprender',
-      icon: <Compass className="w-5 h-5 lg:w-6 lg:h-6" />,
+      icon: <Compass className="w-6 h-6" />,
       badge: `${gamification.completedChallenges.length}/${totalChallenges}`,
     },
     {
       id: 'badges',
       label: 'Logros',
-      shortLabel: 'Logros',
-      icon: <Award className="w-5 h-5 lg:w-6 lg:h-6" />,
-      badge: `${gamification.unlockedBadges.length}/6`,
+      icon: <Award className="w-6 h-6" />,
+      badge: `${gamification.unlockedBadges.length}`,
     },
     {
       id: 'playground',
       label: 'Lienzo Libre',
-      shortLabel: 'Lienzo',
-      icon: <Flame className="w-5 h-5 lg:w-6 lg:h-6" />,
+      icon: <Flame className="w-6 h-6" />,
     },
     {
       id: 'teacher',
       label: 'Docente',
-      shortLabel: 'Docente',
-      icon: <GraduationCap className="w-5 h-5 lg:w-6 lg:h-6" />,
+      icon: <GraduationCap className="w-6 h-6" />,
     },
     {
       id: 'landing',
       label: 'Inicio',
-      shortLabel: 'Inicio',
-      icon: <Home className="w-5 h-5 lg:w-6 lg:h-6" />,
+      icon: <Home className="w-6 h-6" />,
     },
   ];
 
   return (
     <>
-      {/* MOBILE TOP BAR (< lg): Clean, full-width, zero overflow */}
-      <header className="lg:hidden sticky top-0 z-30 w-full bg-[#FFFFFF] border-b-2 border-[#E5E5E5] px-4 h-16 flex items-center justify-between gap-2 shrink-0 select-none">
+      {/* MOBILE COMPACT TOP BAR (< md): h-14, Logo left + 2 pills right (XP+Multiplier & Hint Tokens) */}
+      <header className="md:hidden sticky top-0 z-30 w-full bg-[#FFFFFF] border-b-2 border-[#E5E5E5] px-3 h-14 flex items-center justify-between gap-2 shrink-0 select-none">
         <button
           onClick={() => onSelectView('landing')}
-          className="flex items-center gap-2.5 text-left min-w-0"
+          className="flex items-center gap-2 text-left shrink-0"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#A50076] border-b-[3px] border-[#700050] flex items-center justify-center text-white shrink-0">
-            <Cpu className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-8 h-8 rounded-xl bg-[#A50076] border-b-[3px] border-[#700050] overflow-hidden flex items-center justify-center shrink-0">
+            <img
+              src="/logo.png"
+              alt="Logo GrafiLearn"
+              className="w-full h-full object-cover [image-rendering:pixelated]"
+            />
           </div>
-          <div className="min-w-0">
-            <span className="font-display font-black text-xl tracking-tight text-[#A50076] block leading-none">
-              GrafiLearn
-            </span>
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6B7280] mt-0.5">
-              TecNM · SCC-1010
-            </span>
-          </div>
+          <span className="font-display font-black text-lg tracking-tight text-[#A50076] whitespace-nowrap">
+            GrafiLearn
+          </span>
         </button>
 
-        {/* Compact Mobile Account / Login Action */}
-        <div className="flex items-center gap-2 shrink-0">
-          {currentStudent ? (
-            <div className="flex items-center gap-1.5">
-              <span className="px-2.5 py-1 rounded-xl bg-[#FDF2F8] border border-[#FBCFE8] font-mono text-[11px] font-bold text-[#A50076] flex items-center gap-1">
-                <UserCheck className="w-3.5 h-3.5" />
-                {currentStudent.controlNumber}
-              </span>
-              {onLogoutStudent && (
-                <button
-                  onClick={onLogoutStudent}
-                  title="Cerrar sesión"
-                  aria-label="Cerrar sesión"
-                  className="p-2 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] text-[#6B7280] hover:text-[#333333]"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          ) : (
-            onOpenAuthModal && (
-              <button
-                onClick={onOpenAuthModal}
-                className="btn-duo-primary px-3 py-1.5 text-[11px] flex items-center gap-1"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>INGRESAR</span>
-              </button>
-            )
-          )}
+        {/* Right 2 Pills: XP + Multiplier & Hint Tokens (Clean Lucide Icons) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => onSelectView('badges')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FDF2F8] border border-[#F5D0FE] font-display font-bold text-[11px] text-[#333333] whitespace-nowrap"
+          >
+            <Zap className="w-3.5 h-3.5 text-[#A50076] shrink-0" strokeWidth={2.25} />
+            <span>
+              {xpMultiplier}x · {gamification.xp} XP
+            </span>
+          </button>
+
+          <button
+            onClick={() => onSelectView('curriculum')}
+            title="Fichas de Pista disponibles (se recarga +1 cada 3 retos)"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FDF2F8] border border-[#F5D0FE] font-display font-bold text-[11px] text-[#333333] whitespace-nowrap"
+          >
+            <Lightbulb className="w-4 h-4 text-[#A50076] shrink-0" strokeWidth={2.25} />
+            <span>{gamification.hintTokens}</span>
+          </button>
         </div>
       </header>
 
-      {/* DESKTOP FIXED LEFT SIDEBAR (>= lg) */}
-      <aside className="hidden lg:flex lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-[#FFFFFF] border-r-2 border-[#E5E5E5] px-4 py-6 flex-col justify-between shrink-0 select-none z-20">
+      {/* DESKTOP / TABLET FIXED LEFT SIDEBAR (>= md) */}
+      <aside className="hidden md:flex md:w-60 lg:w-64 md:sticky md:top-0 md:h-screen bg-[#FFFFFF] border-r-2 border-[#E5E5E5] px-4 py-6 flex-col justify-between shrink-0 select-none z-20">
         <div className="min-w-0 w-full">
           <button
             onClick={() => onSelectView('landing')}
             className="flex items-center gap-3 px-2 mb-6 group text-left"
           >
-            <div className="w-11 h-11 rounded-2xl bg-[#A50076] border-b-4 border-[#700050] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-              <Cpu className="w-6 h-6 stroke-[2.5]" />
+            <div className="w-11 h-11 rounded-2xl bg-[#A50076] border-b-4 border-[#700050] overflow-hidden flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+              <img
+                src="/logo.png"
+                alt="Logo GrafiLearn"
+                className="w-full h-full object-cover [image-rendering:pixelated]"
+              />
             </div>
             <div>
               <span className="font-display font-black text-2xl tracking-tight text-[#A50076]">
@@ -148,7 +149,7 @@ export const Navbar: React.FC<SidebarNavProps> = ({
           </button>
 
           <nav className="flex flex-col gap-2" aria-label="Navegación Principal">
-            {navItems.map((item) => {
+            {desktopNavItems.map((item) => {
               const isActive = activeView === item.id;
               return (
                 <button
@@ -160,11 +161,11 @@ export const Navbar: React.FC<SidebarNavProps> = ({
                       : 'bg-transparent text-[#333333] border-transparent hover:bg-[#F7F7F7]'
                   }`}
                 >
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3">
                     <span className={isActive ? 'text-[#A50076]' : 'text-[#6B7280]'}>
                       {item.icon}
                     </span>
-                    <span>{item.label}</span>
+                    <span className="whitespace-nowrap">{item.label}</span>
                   </div>
 
                   {item.badge && (
@@ -182,6 +183,20 @@ export const Navbar: React.FC<SidebarNavProps> = ({
               );
             })}
           </nav>
+
+          {/* Compact Hints & Multiplier Pill Strip in Sidebar */}
+          <div className="mt-4 px-2 flex items-center gap-1.5 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF2F8] border border-[#F5D0FE] font-display font-bold text-[11px] text-[#333333]">
+              <Lightbulb className="w-4 h-4 text-[#A50076] shrink-0" strokeWidth={2.25} />
+              <span>{gamification.hintTokens} pistas</span>
+            </span>
+            {xpMultiplier > 1 && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FDF2F8] border border-[#F5D0FE] font-display font-bold text-[11px] text-[#333333]">
+                <Zap className="w-3.5 h-3.5 text-[#A50076] shrink-0" strokeWidth={2.25} />
+                <span>Bono {xpMultiplier}x</span>
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Bottom Institutional Student Session Card on Desktop */}
@@ -197,7 +212,7 @@ export const Navbar: React.FC<SidebarNavProps> = ({
                     {currentStudent.fullName}
                   </div>
                   <div className="font-mono text-[11px] text-[#A50076] font-bold">
-                    No. Control: {currentStudent.controlNumber}
+                    No. {currentStudent.controlNumber}
                   </div>
                 </div>
               </div>
@@ -220,7 +235,8 @@ export const Navbar: React.FC<SidebarNavProps> = ({
                 Sesión de Invitado
               </div>
               <p className="text-[#6B7280] text-[11px] leading-snug">
-                Inicia sesión con tu correo <span className="font-mono text-[#A50076]">@morelia.tecnm.mx</span> para vincular tu avance al grupo.
+                Inicia sesión con tu correo{' '}
+                <span className="font-mono text-[#A50076]">@morelia.tecnm.mx</span>.
               </p>
               {onOpenAuthModal && (
                 <button
@@ -236,38 +252,27 @@ export const Navbar: React.FC<SidebarNavProps> = ({
         </div>
       </aside>
 
-      {/* MOBILE FIXED BOTTOM TAB BAR (Duolingo Style, < lg) */}
+      {/* MOBILE FIXED BOTTOM BAR (< md): 4 clean tactile buttons + safe-area inset */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFFFF] border-t-2 border-[#E5E5E5] px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-[#E5E5E5] pb-[env(safe-area-inset-bottom)] px-2 pt-1.5 grid grid-cols-4 gap-1.5 shadow-[0_-4px_14px_rgba(0,0,0,0.05)]"
         aria-label="Navegación Móvil"
       >
-        {navItems.map((item) => {
+        {mobileNavItems.map((item) => {
           const isActive = activeView === item.id;
           return (
             <button
               key={item.id}
               onClick={() => onSelectView(item.id)}
-              className={`relative py-1.5 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all border-2 ${
+              className={`py-2 px-1 mb-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all border-2 ${
                 isActive
                   ? 'bg-[#FDF2F8] text-[#A50076] border-[#A50076]'
                   : 'bg-transparent text-[#6B7280] border-transparent active:bg-[#F7F7F7]'
               }`}
             >
               <span>{item.icon}</span>
-              <span className="font-display font-extrabold text-[10px] leading-tight truncate max-w-full">
-                {item.shortLabel}
+              <span className="font-display font-extrabold text-[11px] leading-tight whitespace-nowrap">
+                {item.label}
               </span>
-              {item.badge && (
-                <span
-                  className={`absolute top-1 right-1 text-[9px] font-mono font-bold px-1 rounded-full leading-tight ${
-                    isActive
-                      ? 'bg-[#A50076] text-white'
-                      : 'bg-[#F7F7F7] text-[#6B7280] border border-[#E5E5E5]'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
             </button>
           );
         })}

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ClassroomState, StudentAccount } from '../types/gamification';
+import {
+  BonusXpEntry,
+  ClassroomState,
+  StudentAccount,
+  TeacherMultiplier,
+} from '../types/gamification';
 
-const CLASSROOM_STORAGE_KEY = 'grafilearn_classroom_v1';
+const CLASSROOM_STORAGE_KEY = 'grafilearn_classroom_v2';
 
 const INITIAL_DEMO_STUDENTS: StudentAccount[] = [
   {
@@ -13,6 +18,9 @@ const INITIAL_DEMO_STUDENTS: StudentAccount[] = [
     invitedGroupCode: 'SCC1010-2026',
     completedChallengesCount: 1,
     xp: 100,
+    xpMultiplier: 1,
+    bonusXp: 0,
+    bonusHistory: [],
     createdAt: '2026-08-20',
   },
   {
@@ -23,6 +31,9 @@ const INITIAL_DEMO_STUDENTS: StudentAccount[] = [
     invitedGroupCode: 'SCC1010-2026',
     completedChallengesCount: 0,
     xp: 0,
+    xpMultiplier: 1.25,
+    bonusXp: 0,
+    bonusHistory: [],
     createdAt: '2026-08-21',
   },
 ];
@@ -33,15 +44,38 @@ export function isValidControlNumber(value: string): boolean {
 
 export function isValidTecNMEmail(email: string): boolean {
   const clean = email.trim().toLowerCase();
-  return (
-    clean.endsWith('@morelia.tecnm.mx') ||
-    clean.endsWith('@tecnm.mx')
-  );
+  return clean.endsWith('@morelia.tecnm.mx') || clean.endsWith('@tecnm.mx');
+}
+
+function normalizeStudent(s: Partial<StudentAccount>): StudentAccount {
+  return {
+    controlNumber: s.controlNumber || '00000000',
+    fullName: s.fullName || 'Estudiante TecNM',
+    email: s.email || 'l00000000@morelia.tecnm.mx',
+    password: s.password,
+    status: s.status === 'active' ? 'active' : 'pending',
+    invitedGroupCode: s.invitedGroupCode || 'SCC1010-2026',
+    completedChallengesCount:
+      typeof s.completedChallengesCount === 'number' ? s.completedChallengesCount : 0,
+    xp: typeof s.xp === 'number' ? s.xp : 0,
+    xpMultiplier:
+      s.xpMultiplier === 1 ||
+      s.xpMultiplier === 1.25 ||
+      s.xpMultiplier === 1.5 ||
+      s.xpMultiplier === 2
+        ? s.xpMultiplier
+        : 1,
+    bonusXp: typeof s.bonusXp === 'number' ? s.bonusXp : 0,
+    bonusHistory: Array.isArray(s.bonusHistory) ? s.bonusHistory : [],
+    createdAt: s.createdAt || new Date().toISOString().slice(0, 10),
+  };
 }
 
 function loadClassroomState(): ClassroomState {
   try {
-    const raw = window.localStorage.getItem(CLASSROOM_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(CLASSROOM_STORAGE_KEY) ||
+      window.localStorage.getItem('grafilearn_classroom_v1');
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -52,7 +86,9 @@ function loadClassroomState(): ClassroomState {
         subjectCode: 'SCC-1010',
         inviteCode:
           typeof parsed.inviteCode === 'string' ? parsed.inviteCode : 'SCC1010-2026',
-        students: Array.isArray(parsed.students) ? parsed.students : INITIAL_DEMO_STUDENTS,
+        students: Array.isArray(parsed.students)
+          ? parsed.students.map(normalizeStudent)
+          : INITIAL_DEMO_STUDENTS,
         currentUserControlNumber:
           typeof parsed.currentUserControlNumber === 'string'
             ? parsed.currentUserControlNumber
@@ -60,7 +96,7 @@ function loadClassroomState(): ClassroomState {
       };
     }
   } catch {
-    // Fallback to initial state
+    // Fallback
   }
 
   return {
@@ -88,7 +124,6 @@ export function useClassroom() {
       (s) => s.controlNumber === classroom.currentUserControlNumber
     ) || null;
 
-  // Teacher Action 1: Manually enroll single student by Control Number
   const enrollStudentByTeacher = useCallback(
     (
       controlNumber: string,
@@ -101,7 +136,8 @@ export function useClassroom() {
       if (!isValidControlNumber(cleanControl)) {
         return {
           ok: false,
-          message: 'El Número de Control debe contener exactamente 8 dígitos numéricos (ej. 22120666).',
+          message:
+            'El Número de Control debe contener exactamente 8 dígitos numéricos (ej. 22120666).',
         };
       }
 
@@ -113,7 +149,8 @@ export function useClassroom() {
       if (!isValidTecNMEmail(emailToUse)) {
         return {
           ok: false,
-          message: 'El correo debe pertenecer al dominio institucional @morelia.tecnm.mx o @tecnm.mx.',
+          message:
+            'El correo debe pertenecer al dominio institucional @morelia.tecnm.mx o @tecnm.mx.',
         };
       }
 
@@ -131,6 +168,9 @@ export function useClassroom() {
           invitedGroupCode: prev.inviteCode,
           completedChallengesCount: 0,
           xp: 0,
+          xpMultiplier: 1,
+          bonusXp: 0,
+          bonusHistory: [],
           createdAt: new Date().toISOString().slice(0, 10),
         };
         return {
@@ -154,7 +194,6 @@ export function useClassroom() {
     []
   );
 
-  // Teacher Action 2: Bulk enroll multiple control numbers separated by comma or newline
   const bulkEnrollStudents = useCallback(
     (rawText: string): { addedCount: number; skippedCount: number; message: string } => {
       const lines = rawText
@@ -166,7 +205,6 @@ export function useClassroom() {
       let skippedCount = 0;
 
       for (const token of lines) {
-        // Support either "22120666" or "22120666 - Juan Perez"
         const match = token.match(/^(\d{8})(?:\s*[-:]?\s*(.+))?$/);
         if (match) {
           const ctrl = match[1];
@@ -203,6 +241,9 @@ export function useClassroom() {
               invitedGroupCode: prev.inviteCode,
               completedChallengesCount: 0,
               xp: 0,
+              xpMultiplier: 1,
+              bonusXp: 0,
+              bonusHistory: [],
               createdAt: new Date().toISOString().slice(0, 10),
             });
           } else {
@@ -227,7 +268,6 @@ export function useClassroom() {
     []
   );
 
-  // Teacher Action 3: Remove student from group
   const removeStudent = useCallback((controlNumber: string) => {
     setClassroom((prev) => ({
       ...prev,
@@ -239,7 +279,6 @@ export function useClassroom() {
     }));
   }, []);
 
-  // Teacher Action 4: Update Group Name or Invite Code
   const updateGroupSettings = useCallback((groupName: string, inviteCode: string) => {
     setClassroom((prev) => ({
       ...prev,
@@ -248,7 +287,48 @@ export function useClassroom() {
     }));
   }, []);
 
-  // Student Action 1: Register / Activate institutional account
+  // Teacher Action: Set XP Multiplier per student (1x, 1.25x, 1.5x, 2x)
+  const setStudentMultiplier = useCallback(
+    (controlNumber: string, multiplier: TeacherMultiplier) => {
+      setClassroom((prev) => ({
+        ...prev,
+        students: prev.students.map((s) =>
+          s.controlNumber === controlNumber ? { ...s, xpMultiplier: multiplier } : s
+        ),
+      }));
+    },
+    []
+  );
+
+  // Teacher Action: Award Bonus XP (+25, +50, +100 or custom) with optional reason
+  const awardBonusXp = useCallback(
+    (controlNumber: string, amount: number, reason: string) => {
+      const cleanAmount = Math.max(1, Math.round(amount));
+      const cleanReason = reason.trim() || 'Participación destacada en clase';
+      const entry: BonusXpEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        amount: cleanAmount,
+        reason: cleanReason,
+        date: new Date().toLocaleDateString('es-MX'),
+      };
+
+      setClassroom((prev) => ({
+        ...prev,
+        students: prev.students.map((s) =>
+          s.controlNumber === controlNumber
+            ? {
+                ...s,
+                bonusXp: (s.bonusXp || 0) + cleanAmount,
+                xp: (s.xp || 0) + cleanAmount,
+                bonusHistory: [entry, ...(s.bonusHistory || [])].slice(0, 15),
+              }
+            : s
+        ),
+      }));
+    },
+    []
+  );
+
   const registerStudentAccount = useCallback(
     (payload: {
       fullName: string;
@@ -313,7 +393,6 @@ export function useClassroom() {
         let updatedList: StudentAccount[];
 
         if (idx >= 0) {
-          // Activate pre-registered student from teacher's list
           updatedList = [...prev.students];
           updatedList[idx] = {
             ...updatedList[idx],
@@ -333,6 +412,9 @@ export function useClassroom() {
             invitedGroupCode: payload.inviteCode || prev.inviteCode,
             completedChallengesCount: 0,
             xp: 0,
+            xpMultiplier: 1,
+            bonusXp: 0,
+            bonusHistory: [],
             createdAt: new Date().toISOString().slice(0, 10),
           };
           updatedList = [newAccount, ...prev.students];
@@ -353,7 +435,6 @@ export function useClassroom() {
     [classroom.students]
   );
 
-  // Student Action 2: Login with institutional email & password
   const loginStudent = useCallback(
     (emailOrControl: string, password: string): { ok: boolean; message: string } => {
       const cleanInput = emailOrControl.trim().toLowerCase();
@@ -407,7 +488,6 @@ export function useClassroom() {
     [classroom.students]
   );
 
-  // Quick Demo Student Login
   const loginDemoStudent = useCallback(() => {
     setClassroom((prev) => {
       const hasDemo = prev.students.some((s) => s.controlNumber === '22120666');
@@ -429,15 +509,14 @@ export function useClassroom() {
     }));
   }, []);
 
-  // Sync student progress (XP & Completed challenges) into teacher's table
   const syncStudentProgressToClassroom = useCallback(
-    (controlNumber: string | null, completedCount: number, xp: number) => {
+    (controlNumber: string | null, completedCount: number, totalXp: number) => {
       if (!controlNumber) return;
       setClassroom((prev) => {
         const target = prev.students.find((s) => s.controlNumber === controlNumber);
         if (
           !target ||
-          (target.completedChallengesCount === completedCount && target.xp === xp)
+          (target.completedChallengesCount === completedCount && target.xp === totalXp)
         ) {
           return prev;
         }
@@ -445,7 +524,7 @@ export function useClassroom() {
           ...prev,
           students: prev.students.map((s) =>
             s.controlNumber === controlNumber
-              ? { ...s, completedChallengesCount: completedCount, xp }
+              ? { ...s, completedChallengesCount: completedCount, xp: totalXp }
               : s
           ),
         };
@@ -461,6 +540,8 @@ export function useClassroom() {
     bulkEnrollStudents,
     removeStudent,
     updateGroupSettings,
+    setStudentMultiplier,
+    awardBonusXp,
     registerStudentAccount,
     loginStudent,
     loginDemoStudent,

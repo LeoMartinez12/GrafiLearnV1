@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExecutionResult, SandboxStatus } from '../types/framebuffer';
 
 const WATCHDOG_TIMEOUT_MS = 3000;
+const textDecoder = new TextDecoder();
 
 export function usePyodideSandbox() {
   const [status, setStatus] = useState<SandboxStatus>('loading');
@@ -30,18 +31,51 @@ export function usePyodideSandbox() {
     });
 
     worker.onmessage = (event: MessageEvent) => {
-      const { type, status: workerStatus, result, error, runId } = event.data;
+      const { type, status: workerStatus, result, buffer, error, runId } = event.data;
 
       if (type === 'STATUS') {
         setStatus(workerStatus);
         if (workerStatus === 'loading') {
           setStatusMessage('Inicializando motor Python en Web Worker...');
         } else if (workerStatus === 'ready') {
-          setStatusMessage('Motor Python listo (Pyodide WASM)');
+          const isoLabel = window.crossOriginIsolated ? 'COOP/COEP' : 'Transferable';
+          setStatusMessage(`Motor Python listo (Pyodide WASM · ${isoLabel})`);
         } else if (workerStatus === 'running') {
           setStatusMessage('Ejecutando algoritmo en hilo aislado...');
         } else if (workerStatus === 'error') {
           setStatusMessage(error || 'Error en el motor Pyodide');
+        }
+        return;
+      }
+
+      if (type === 'RESULT_BUFFER' && runId === activeRunIdRef.current && buffer) {
+        clearWatchdog();
+        try {
+          const decodedText = textDecoder.decode(new Uint8Array(buffer));
+          const parsedResult = JSON.parse(decodedText) as ExecutionResult;
+          setLastResult(parsedResult);
+          if (pendingResolveRef.current) {
+            pendingResolveRef.current(parsedResult);
+            pendingResolveRef.current = null;
+          }
+        } catch (decodeErr) {
+          const fallback: ExecutionResult = {
+            pixels: [],
+            pixelTrace: [],
+            steps: [],
+            matrix3x3: null,
+            matrixLogs: [],
+            transformedVertices: [],
+            stdout: '',
+            stderr: `Error al decodificar buffer del Worker: ${String(decodeErr)}`,
+            executionTimeMs: 0,
+            error: 'Buffer decode error',
+          };
+          setLastResult(fallback);
+          if (pendingResolveRef.current) {
+            pendingResolveRef.current(fallback);
+            pendingResolveRef.current = null;
+          }
         }
         return;
       }
@@ -60,8 +94,10 @@ export function usePyodideSandbox() {
         clearWatchdog();
         const fallbackResult: ExecutionResult = {
           pixels: [],
+          pixelTrace: [],
           steps: [],
           matrix3x3: null,
+          matrixLogs: [],
           transformedVertices: [],
           stdout: '',
           stderr: error || 'Error desconocido al ejecutar Python.',
@@ -104,8 +140,10 @@ export function usePyodideSandbox() {
 
       const interruptedResult: ExecutionResult = {
         pixels: [],
+        pixelTrace: [],
         steps: [],
         matrix3x3: null,
+        matrixLogs: [],
         transformedVertices: [],
         stdout: '',
         stderr: `⚠️ [WATCHDOG / INTERRUPCIÓN]: ${reason}\nEl hilo aislado fue terminado de forma segura y se está reiniciando limpiamente sin afectar la interfaz.`,
@@ -119,7 +157,6 @@ export function usePyodideSandbox() {
         pendingResolveRef.current = null;
       }
 
-      // Immediately terminate hung worker and spawn a clean one
       spawnWorker();
     },
     [clearWatchdog, spawnWorker]
@@ -140,7 +177,6 @@ export function usePyodideSandbox() {
         setStatus('running');
         setStatusMessage('Ejecutando código Python...');
 
-        // Start 3-second watchdog timer to protect against infinite loops (e.g. while True: pass)
         watchdogRef.current = window.setTimeout(() => {
           stopExecution(
             `Tiempo límite excedido (${WATCHDOG_TIMEOUT_MS / 1000}s). Se detectó un posible bucle infinito (ej. "while True").`

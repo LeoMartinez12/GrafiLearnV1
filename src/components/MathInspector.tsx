@@ -3,6 +3,7 @@ import { Calculator, CheckCircle2, Layers, Table } from 'lucide-react';
 import {
   AlgorithmStepLog,
   HomogeneousMatrix3x3,
+  MatrixLogEntry,
   PolygonVertex2D,
 } from '../types/framebuffer';
 import { ChallengeDefinition } from '../types/challenge';
@@ -10,14 +11,20 @@ import { ChallengeDefinition } from '../types/challenge';
 interface MathInspectorProps {
   challenge: ChallengeDefinition;
   steps: AlgorithmStepLog[];
+  activeStep?: number | null;
+  onSelectStep?: (stepNumber: number) => void;
   matrix3x3: HomogeneousMatrix3x3 | null;
+  matrixLogs?: MatrixLogEntry[];
   transformedVertices: PolygonVertex2D[];
 }
 
 export const MathInspector: React.FC<MathInspectorProps> = ({
   challenge,
   steps,
+  activeStep = null,
+  onSelectStep,
   matrix3x3,
+  matrixLogs = [],
   transformedVertices,
 }) => {
   const [sandboxTx, setSandboxTx] = useState(6);
@@ -63,41 +70,105 @@ export const MathInspector: React.FC<MathInspectorProps> = ({
       row.every((val, c) => Math.abs(val - matrix3x3[r][c]) < 1e-3)
     );
 
+  // Active highlighted row index (0-based) corresponding to activeStep (1-based count)
+  const highlightedStepIdx =
+    activeStep !== null && activeStep > 0 ? activeStep - 1 : null;
+
   return (
     <div className="h-full flex flex-col bg-[#FFFFFF] overflow-y-auto p-4 space-y-4 text-xs">
-      {/* Mode A: Homogeneous 3x3 Matrix Inspector */}
-      {(challenge.inspectorMode === 'matrix' || matrix3x3) && (
+      {/* Mode A: Logged Intermediate Matrices (fb.log_matrix) */}
+      {(challenge.inspectorMode === 'matrix' || matrixLogs.length > 0 || matrix3x3) && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] space-y-3">
-            <div className="flex items-center justify-between">
+          {matrixLogs.length > 0 ? (
+            <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <h3 className="font-display font-extrabold text-[#333333] flex items-center gap-1.5">
+                  <Layers className="w-4 h-4 text-[#A50076]" />
+                  Matrices Intermedias (fb.log_matrix)
+                </h3>
+                {isExpectedMatrixMatch && (
+                  <span className="text-[11px] font-display font-extrabold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#10B981] border border-[#A7F3D0] flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Matriz Final Correcta
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {matrixLogs.map((entry, idx) => {
+                  const isHighlighted =
+                    highlightedStepIdx !== null && entry.stepIndex === highlightedStepIdx;
+                  return (
+                    <div
+                      key={`${entry.label}-${idx}`}
+                      className={`p-3 rounded-xl border transition ${
+                        isHighlighted
+                          ? 'bg-[#FDF2F8] border-[#A50076]'
+                          : 'bg-[#FFFFFF] border-[#E5E5E5]'
+                      }`}
+                    >
+                      <div className="text-[11px] font-display font-extrabold text-[#A50076] mb-2">
+                        {entry.label}
+                      </div>
+                      <div className="flex justify-center">
+                        <div className="px-3 py-1.5 border-l-4 border-r-4 border-[#A50076] rounded-md bg-[#F7F7F7] grid grid-cols-3 gap-x-5 gap-y-1 text-center font-mono text-xs">
+                          {entry.matrix.map((row, rIdx) =>
+                            row.map((val, cIdx) => (
+                              <span
+                                key={`${rIdx}-${cIdx}`}
+                                className={`px-1.5 py-0.5 rounded font-bold ${
+                                  rIdx < 2 && cIdx === 2
+                                    ? 'text-[#F59E0B]'
+                                    : rIdx < 2 && rIdx === cIdx
+                                    ? 'text-[#A50076]'
+                                    : 'text-[#333333]'
+                                }`}
+                              >
+                                {val}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                <div className="p-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
+                  <div className="text-[#6B7280] mb-1">Vértices Base:</div>
+                  <div className="text-[#333333] font-semibold">
+                    {challenge.basePolygon
+                      ? challenge.basePolygon
+                          .map((v, i) => `V${i}(${v.x},${v.y})`)
+                          .join(' · ')
+                      : 'Polígono base'}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
+                  <div className="text-[#6B7280] mb-1">Transformados (M · v):</div>
+                  <div className="text-[#A50076] font-bold">
+                    {transformedVertices.length > 0
+                      ? transformedVertices
+                          .map((v, i) => `V'${i}(${v.x},${v.y})`)
+                          .join(' · ')
+                      : 'Ejecuta para calcular'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] space-y-3">
               <h3 className="font-display font-extrabold text-[#333333] flex items-center gap-1.5">
                 <Layers className="w-4 h-4 text-[#A50076]" />
-                Matriz Homogénea 3×3 (fb.set_matrix)
+                Matriz Homogénea 3×3
               </h3>
-              {isExpectedMatrixMatch && (
-                <span className="text-[11px] font-display font-extrabold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#10B981] border border-[#A7F3D0] flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" />
-                  Matriz Correcta
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center justify-center py-2">
-              <div className="flex items-center gap-3 font-mono">
-                <span className="text-[#6B7280] font-bold text-sm">M =</span>
-                <div className="px-4 py-2 border-l-4 border-r-4 border-[#A50076] rounded-lg bg-[#FFFFFF] grid grid-cols-3 gap-x-6 gap-y-2 text-center shadow-sm">
+              <div className="flex items-center justify-center py-2">
+                <div className="px-4 py-2 border-l-4 border-r-4 border-[#A50076] rounded-lg bg-[#FFFFFF] grid grid-cols-3 gap-x-6 gap-y-2 text-center font-mono text-xs">
                   {activeMatrix.map((row, rIdx) =>
                     row.map((val, cIdx) => (
-                      <div
-                        key={`${rIdx}-${cIdx}`}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                          rIdx < 2 && cIdx === 2
-                            ? 'bg-[#FFFBEB] text-[#F59E0B] border border-[#FDE68A]'
-                            : rIdx < 2 && rIdx === cIdx
-                            ? 'bg-[#FDF2F8] text-[#A50076] border border-[#FBCFE8]'
-                            : 'text-[#333333]'
-                        }`}
-                      >
+                      <div key={`${rIdx}-${cIdx}`} className="font-bold text-[#333333]">
                         {val}
                       </div>
                     ))
@@ -105,26 +176,7 @@ export const MathInspector: React.FC<MathInspectorProps> = ({
                 </div>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-              <div className="p-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
-                <div className="text-[#6B7280] mb-1">Vértices Originales:</div>
-                <div className="text-[#333333] font-semibold">
-                  {challenge.basePolygon
-                    ? challenge.basePolygon.map((v, i) => `V${i}(${v.x}, ${v.y})`).join(' · ')
-                    : '[(4, 4), (10, 4), (7, 10)]'}
-                </div>
-              </div>
-              <div className="p-2.5 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
-                <div className="text-[#6B7280] mb-1">Transformados (M · v):</div>
-                <div className="text-[#A50076] font-bold">
-                  {transformedVertices.length > 0
-                    ? transformedVertices.map((v, i) => `V'${i}(${v.x}, ${v.y})`).join(' · ')
-                    : 'Ejecuta para calcular'}
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Interactive Real-time 3x3 Homogeneous Matrix Simulator */}
           <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] space-y-3">
@@ -215,15 +267,17 @@ export const MathInspector: React.FC<MathInspectorProps> = ({
         </div>
       )}
 
-      {/* Mode B: Step-by-Step Decision Parameter Table (fb.log_step) */}
-      <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] flex-1 flex flex-col min-h-[240px]">
-        <div className="flex items-center justify-between mb-3">
+      {/* Mode B: Step-by-Step Decision Parameter Table synced with MEIV-MC Step Player */}
+      <div className="p-4 rounded-2xl bg-[#F7F7F7] border border-[#E5E5E5] flex-1 flex flex-col min-h-[220px]">
+        <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
           <h3 className="font-display font-extrabold text-[#333333] flex items-center gap-1.5">
             <Table className="w-4 h-4 text-[#A50076]" />
-            Tabla de Variables Paso a Paso (fb.log_step)
+            Trazas del Algoritmo (fb.log_step)
           </h3>
           <span className="text-[11px] font-mono font-bold text-[#6B7280]">
-            {steps.length} filas
+            {highlightedStepIdx !== null
+              ? `Paso activo: ${highlightedStepIdx + 1}/${steps.length}`
+              : `${steps.length} iteraciones`}
           </span>
         </div>
 
@@ -234,7 +288,7 @@ export const MathInspector: React.FC<MathInspectorProps> = ({
                 Sin pasos registrados todavía
               </p>
               <p className="text-xs">
-                Pulsa <strong className="text-[#A50076]">COMPROBAR / EJECUTAR</strong> para inspeccionar variables como <code className="text-[#A50076] font-bold">p_k</code> paso a paso.
+                Pulsa <strong className="text-[#A50076]">COMPROBAR / EJECUTAR</strong> para inspeccionar variables como <code className="text-[#A50076] font-bold">p_k</code> y reproducirlas paso a paso.
               </p>
             </div>
           </div>
@@ -256,37 +310,47 @@ export const MathInspector: React.FC<MathInspectorProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E5E5]">
-                {steps.map((step, idx) => (
-                  <tr
-                    key={idx}
-                    className="hover:bg-[#FDF2F8]/50 transition-colors"
-                  >
-                    {columns.map((col) => {
-                      const val = step[col.key];
-                      const isNegativePk =
-                        col.key === 'pk' && typeof val === 'number' && val < 0;
-                      const isPositivePk =
-                        col.key === 'pk' && typeof val === 'number' && val >= 0;
+                {steps.map((step, idx) => {
+                  const isActiveRow = highlightedStepIdx === idx;
+                  return (
+                    <tr
+                      key={idx}
+                      onClick={() => onSelectStep?.(idx + 1)}
+                      className={`cursor-pointer transition-colors ${
+                        isActiveRow
+                          ? 'bg-[#FDF2F8] ring-1 ring-inset ring-[#A50076]'
+                          : 'hover:bg-[#F7F7F7]'
+                      }`}
+                    >
+                      {columns.map((col) => {
+                        const val = step[col.key];
+                        const isNegativePk =
+                          col.key === 'pk' && typeof val === 'number' && val < 0;
+                        const isPositivePk =
+                          col.key === 'pk' && typeof val === 'number' && val >= 0;
 
-                      return (
-                        <td
-                          key={col.key}
-                          className={`py-1.5 px-3 ${
-                            isPositivePk
-                              ? 'text-[#10B981] font-bold'
-                              : isNegativePk
-                              ? 'text-[#F59E0B] font-bold'
-                              : col.highlight
-                              ? 'text-[#A50076] font-semibold'
-                              : 'text-[#333333]'
-                          }`}
-                        >
-                          {val !== undefined ? String(val) : '—'}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                        return (
+                          <td
+                            key={col.key}
+                            className={`py-1.5 px-3 ${
+                              isActiveRow
+                                ? 'text-[#A50076] font-black'
+                                : isPositivePk
+                                ? 'text-[#10B981] font-bold'
+                                : isNegativePk
+                                ? 'text-[#F59E0B] font-bold'
+                                : col.highlight
+                                ? 'text-[#A50076] font-semibold'
+                                : 'text-[#333333]'
+                            }`}
+                          >
+                            {val !== undefined ? String(val) : '—'}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

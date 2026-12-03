@@ -18,6 +18,15 @@ export interface ActivityLogEntry {
   passed: boolean;
 }
 
+export type TeacherMultiplier = 1 | 1.25 | 1.5 | 2;
+
+export interface BonusXpEntry {
+  id: string;
+  amount: number;
+  reason: string;
+  date: string;
+}
+
 export interface GamificationState {
   xp: number;
   level: number;
@@ -29,6 +38,10 @@ export interface GamificationState {
   bestTimeMsByChallenge: Record<number, number>;
   activityLog: ActivityLogEntry[];
   teacherMode: boolean;
+  // 3-Level Hints & Token Economy
+  hintTokens: number;
+  unlockedHints: Record<number, number[]>; // challengeId -> unlocked hint levels [1, 2, 3]
+  hintMilestonesClaimed: number[]; // e.g. [3, 6, 9, 12]
 }
 
 export type StudentAccountStatus = 'active' | 'pending';
@@ -42,6 +55,9 @@ export interface StudentAccount {
   invitedGroupCode?: string;
   completedChallengesCount: number;
   xp: number;
+  xpMultiplier: TeacherMultiplier;
+  bonusXp: number;
+  bonusHistory: BonusXpEntry[];
   createdAt: string;
 }
 

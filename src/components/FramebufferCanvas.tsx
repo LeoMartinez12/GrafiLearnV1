@@ -6,15 +6,23 @@ import {
   Grid,
   Layers,
   Maximize2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { PixelCell, ValidationReport } from '../types/framebuffer';
+import { PixelCell, PixelTraceEvent, ValidationReport } from '../types/framebuffer';
 
 interface FramebufferCanvasProps {
   gridWidth: number;
   gridHeight: number;
   studentPixels: PixelCell[];
+  pixelTrace?: PixelTraceEvent[];
+  totalSteps?: number;
+  activeStep?: number | null;
+  onActiveStepChange?: (step: number | null) => void;
   expectedPixels?: PixelCell[];
   validationReport?: ValidationReport | null;
   onChangeGridSize?: (size: number) => void;
@@ -22,23 +30,52 @@ interface FramebufferCanvasProps {
   showOracleControls?: boolean;
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '').trim();
-  if (clean.length === 3) {
-    const r = parseInt(clean[0] + clean[0], 16) || 0;
-    const g = parseInt(clean[1] + clean[1], 16) || 0;
-    const b = parseInt(clean[2] + clean[2], 16) || 0;
-    return [r, g, b];
+function parseColorRgba(colorStr: string): [number, number, number, number] {
+  const clean = colorStr.trim();
+
+  // Support rgba(r, g, b, a) and rgb(r, g, b)
+  const rgbaMatch = clean.match(
+    /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$/i
+  );
+  if (rgbaMatch) {
+    const r = Math.min(255, Math.max(0, parseInt(rgbaMatch[1], 10)));
+    const g = Math.min(255, Math.max(0, parseInt(rgbaMatch[2], 10)));
+    const b = Math.min(255, Math.max(0, parseInt(rgbaMatch[3], 10)));
+    const a = rgbaMatch[4] !== undefined ? Math.min(1, Math.max(0, parseFloat(rgbaMatch[4]))) : 1;
+    return [r, g, b, a];
   }
-  const num = parseInt(clean, 16);
-  if (Number.isNaN(num)) return [165, 0, 118]; // Default #A50076
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+
+  // Support #RGB, #RRGGBB, #RRGGBBAA
+  const hex = clean.replace('#', '');
+  if (hex.length === 3) {
+    return [
+      parseInt(hex[0] + hex[0], 16) || 0,
+      parseInt(hex[1] + hex[1], 16) || 0,
+      parseInt(hex[2] + hex[2], 16) || 0,
+      1,
+    ];
+  }
+  if (hex.length === 8) {
+    return [
+      parseInt(hex.slice(0, 2), 16) || 0,
+      parseInt(hex.slice(2, 4), 16) || 0,
+      parseInt(hex.slice(4, 6), 16) || 0,
+      (parseInt(hex.slice(6, 8), 16) || 255) / 255,
+    ];
+  }
+  const num = parseInt(hex, 16);
+  if (Number.isNaN(num)) return [165, 0, 118, 1];
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255, 1];
 }
 
 export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
   gridWidth,
   gridHeight,
   studentPixels,
+  pixelTrace = [],
+  totalSteps = 0,
+  activeStep = null,
+  onActiveStepChange,
   expectedPixels = [],
   validationReport = null,
   onChangeGridSize,
@@ -50,22 +87,94 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
   const [showDiff, setShowDiff] = useState(false);
   const [showOracleGhost, setShowOracleGhost] = useState(false);
   const [zoom, setZoom] = useState<number>(1);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [hoverInfo, setHoverInfo] = useState<{
     x: number;
     y: number;
     color: string | null;
-    rgb: [number, number, number] | null;
+    rgba: [number, number, number, number] | null;
     memoryIndex: number;
     diffStatus?: string;
   } | null>(null);
 
+  // Determine playback step upper bound (prefer logged steps N, fallback to pixelTrace length)
+  const useStepLogTimeline = totalSteps > 0;
+  const maxPlaybackStep = useStepLogTimeline ? totalSteps : pixelTrace.length;
+  const currentStepValue =
+    activeStep === null ? maxPlaybackStep : Math.min(activeStep, maxPlaybackStep);
+
+  // Stop auto-play when execution changes
+  useEffect(() => {
+    setIsPlaying(false);
+  }, [studentPixels, totalSteps]);
+
+  // Step-by-Step Auto-Play interval
+  useEffect(() => {
+    if (!isPlaying || maxPlaybackStep <= 0) return;
+    const timer = window.setInterval(() => {
+      if (!onActiveStepChange) return;
+      const next = (activeStep === null ? 0 : activeStep) + 1;
+      if (next >= maxPlaybackStep) {
+        onActiveStepChange(maxPlaybackStep);
+        setIsPlaying(false);
+      } else {
+        onActiveStepChange(next);
+      }
+    }, Math.max(70, Math.min(260, Math.round(2400 / Math.max(1, maxPlaybackStep)))));
+    return () => window.clearInterval(timer);
+  }, [isPlaying, activeStep, maxPlaybackStep, onActiveStepChange]);
+
+  // Compute pixels visible up to the current playback step
+  const displayedPixels = useMemo(() => {
+    if (
+      activeStep === null ||
+      activeStep >= maxPlaybackStep ||
+      pixelTrace.length === 0
+    ) {
+      return studentPixels;
+    }
+
+    if (activeStep <= 0) return [];
+
+    const map = new Map<string, PixelCell>();
+    if (useStepLogTimeline) {
+      // Include every pixel drawn during or before stepIndex < activeStep
+      for (const ev of pixelTrace) {
+        if (ev.stepIndex < activeStep) {
+          map.set(`${ev.x},${ev.y}`, { x: ev.x, y: ev.y, color: ev.color });
+        }
+      }
+    } else {
+      for (let i = 0; i < Math.min(activeStep, pixelTrace.length); i++) {
+        const ev = pixelTrace[i];
+        map.set(`${ev.x},${ev.y}`, { x: ev.x, y: ev.y, color: ev.color });
+      }
+    }
+    return Array.from(map.values());
+  }, [activeStep, maxPlaybackStep, pixelTrace, studentPixels, useStepLogTimeline]);
+
+  // Highlight last written pixel in current step during playback
+  const latestTracePixel = useMemo(() => {
+    if (activeStep === null || activeStep <= 0 || activeStep >= maxPlaybackStep) return null;
+    if (pixelTrace.length === 0) return null;
+    if (useStepLogTimeline) {
+      for (let i = pixelTrace.length - 1; i >= 0; i--) {
+        if (pixelTrace[i].stepIndex === activeStep - 1) {
+          return pixelTrace[i];
+        }
+      }
+      return null;
+    }
+    return pixelTrace[Math.min(activeStep - 1, pixelTrace.length - 1)] || null;
+  }, [activeStep, maxPlaybackStep, pixelTrace, useStepLogTimeline]);
+
   const studentPixelMap = useMemo(() => {
     const map = new Map<string, PixelCell>();
-    for (const p of studentPixels) {
+    for (const p of displayedPixels) {
       map.set(`${p.x},${p.y}`, p);
     }
     return map;
-  }, [studentPixels]);
+  }, [displayedPixels]);
 
   const expectedPixelMap = useMemo(() => {
     const map = new Map<string, PixelCell>();
@@ -75,7 +184,8 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
     return map;
   }, [expectedPixels]);
 
-  const baseCellSize = gridWidth <= 24 ? 18 : gridWidth <= 32 ? 14 : gridWidth <= 48 ? 10 : 8;
+  const baseCellSize =
+    gridWidth <= 24 ? 18 : gridWidth <= 32 ? 14 : gridWidth <= 48 ? 10 : 8;
   const cellSize = Math.max(6, Math.round(baseCellSize * zoom));
   const axisMargin = 28;
   const canvasWidth = gridWidth * cellSize + axisMargin;
@@ -90,7 +200,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    // 1. Hardware Framebuffer Simulation via native ImageData / Uint8ClampedArray (Light Surface)
     const offscreen = document.createElement('canvas');
     offscreen.width = gridWidth;
     offscreen.height = gridHeight;
@@ -106,33 +215,40 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
         const idx = (canvasRow * gridWidth + x) * 4;
         const key = `${x},${y}`;
 
-        // Clean light checkerboard base (#FFFFFF and #F9FAFB)
         const isEven = (x + y) % 2 === 0;
-        let r = isEven ? 255 : 247;
-        let g = isEven ? 255 : 247;
-        let b = isEven ? 255 : 247;
+        const bgR = isEven ? 255 : 247;
+        const bgG = isEven ? 255 : 247;
+        const bgB = isEven ? 255 : 247;
+
+        let r = bgR;
+        let g = bgG;
+        let b = bgB;
 
         if (showDiff && validationReport) {
           const diffCell = validationReport.diffMap.get(key);
           if (diffCell) {
             if (diffCell.status === 'match') {
-              [r, g, b] = [16, 185, 129]; // #10B981 Emerald
+              [r, g, b] = [16, 185, 129]; // Coincidente (#10B981)
             } else if (diffCell.status === 'extra') {
-              [r, g, b] = [239, 68, 68]; // #EF4444 Red
+              [r, g, b] = [239, 68, 68]; // Excedente (#EF4444)
             } else if (diffCell.status === 'missing') {
-              [r, g, b] = [253, 224, 71]; // Soft Amber/Yellow fill for missing
+              [r, g, b] = [253, 224, 71]; // Omitido (Amarillo)
             }
           }
         } else {
           const studentPx = studentPixelMap.get(key);
           const oraclePx = expectedPixelMap.get(key);
           if (studentPx) {
-            [r, g, b] = hexToRgb(studentPx.color);
+            const [sr, sg, sb, sa] = parseColorRgba(studentPx.color);
+            // Alpha blending over light checkerboard background
+            r = Math.round(sr * sa + bgR * (1 - sa));
+            g = Math.round(sg * sa + bgG * (1 - sa));
+            b = Math.round(sb * sa + bgB * (1 - sa));
           } else if (showOracleGhost && oraclePx) {
-            const [or, og, ob] = hexToRgb(oraclePx.color);
-            r = Math.round(r * 0.75 + or * 0.25);
-            g = Math.round(g * 0.75 + og * 0.25);
-            b = Math.round(b * 0.75 + ob * 0.25);
+            const [or, og, ob] = parseColorRgba(oraclePx.color);
+            r = Math.round(bgR * 0.78 + or * 0.22);
+            g = Math.round(bgG * 0.78 + og * 0.22);
+            b = Math.round(bgB * 0.78 + ob * 0.22);
           }
         }
 
@@ -145,7 +261,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
 
     offCtx.putImageData(imageData, 0, 0);
 
-    // Axis gutter light background
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
@@ -162,7 +277,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       gridHeight * cellSize
     );
 
-    // 2. Soft Discrete Grid Lines (#E5E5E5)
     if (showGrid) {
       ctx.strokeStyle = '#E5E5E5';
       ctx.lineWidth = 1;
@@ -184,7 +298,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       }
     }
 
-    // 3. Missing pixel outline markers in Diff Mode
     if (showDiff && validationReport) {
       for (const diffCell of validationReport.diffMap.values()) {
         if (diffCell.status === 'missing') {
@@ -199,7 +312,15 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       }
     }
 
-    // 4. Cartesian Coordinate Axes Labels (Origin (0,0) at bottom-left)
+    // Highlight active playback pixel in amber ring
+    if (latestTracePixel && !showDiff) {
+      const rx = axisMargin + latestTracePixel.x * cellSize;
+      const ry = (gridHeight - 1 - latestTracePixel.y) * cellSize;
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(rx + 1, ry + 1, cellSize - 2, cellSize - 2);
+    }
+
     ctx.fillStyle = '#6B7280';
     ctx.font = '600 10px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
@@ -220,7 +341,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       ctx.fillText(String(y), cx, cy);
     }
 
-    // 5. Hovered Pixel Cursor Reticle in Brand #A50076
     if (hoverInfo) {
       const canvasCol = hoverInfo.x;
       const canvasRow = gridHeight - 1 - hoverInfo.y;
@@ -243,6 +363,7 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
     showOracleGhost,
     validationReport,
     hoverInfo,
+    latestTracePixel,
   ]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -267,16 +388,16 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
 
       let diffLabel: string | undefined;
       if (diffCell) {
-        if (diffCell.status === 'match') diffLabel = 'Correcto (Coincide)';
-        if (diffCell.status === 'extra') diffLabel = 'Sobrante / Erróneo';
-        if (diffCell.status === 'missing') diffLabel = 'Faltante';
+        if (diffCell.status === 'match') diffLabel = 'Coincidente';
+        if (diffCell.status === 'extra') diffLabel = 'Excedente';
+        if (diffCell.status === 'missing') diffLabel = 'Omitido';
       }
 
       setHoverInfo({
         x: cartesianX,
         y: cartesianY,
         color: studentPx ? studentPx.color : null,
-        rgb: studentPx ? hexToRgb(studentPx.color) : null,
+        rgba: studentPx ? parseColorRgba(studentPx.color) : null,
         memoryIndex: (cartesianY * gridWidth + cartesianX) * 4,
         diffStatus: diffLabel,
       });
@@ -322,10 +443,10 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
                     ? 'bg-[#FFFBEB] text-[#F59E0B] border-[#F59E0B]'
                     : 'bg-[#FFFFFF] text-[#333333] border-[#E5E5E5] hover:bg-[#F7F7F7]'
                 }`}
-                title="Modo Diff (Oráculo Visual): Verde=Correcto, Rojo=Sobrante, Amarillo=Faltante"
+                title="Modo Diff (Etapa 5 MEIV-MC): Verde=Coincidente, Amarillo=Omitido, Rojo=Excedente"
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>Modo Diff (Oráculo)</span>
+                <span>Modo Diff</span>
               </button>
 
               <button
@@ -363,7 +484,6 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
           )}
         </div>
 
-        {/* Right Controls: Zoom + Download PNG */}
         <div className="flex items-center gap-1.5">
           <div className="flex items-center gap-0.5 bg-[#FFFFFF] border border-[#E5E5E5] rounded-xl px-1.5 py-0.5">
             <button
@@ -395,7 +515,7 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
         </div>
       </div>
 
-      {/* Oracle Validation Status Banner */}
+      {/* MEIV-MC Stage 5: Explicit Oracle Diagnosis Banner (Coincidentes / Omitidos / Excedentes) */}
       {showOracleControls && validationReport && (
         <div className="px-3 py-2 bg-[#FFFFFF] border-b border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span
@@ -409,20 +529,92 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
             Precisión: {validationReport.accuracy}%
           </span>
 
-          <div className="flex items-center gap-3 text-[11px] font-display font-bold">
+          <div className="flex items-center gap-2.5 text-[11px] font-display font-bold flex-wrap">
             <span className="flex items-center gap-1 text-[#10B981]">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#10B981] inline-block" />
-              Correctos: {validationReport.matchedCount}
+              Coincidentes: {validationReport.matchedCount}
             </span>
             <span className="flex items-center gap-1 text-[#F59E0B]">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#FDE047] border border-[#F59E0B] inline-block" />
-              Faltantes: {validationReport.missingCount}
+              Omitidos: {validationReport.missingCount}
             </span>
             <span className="flex items-center gap-1 text-[#EF4444]">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#EF4444] inline-block" />
-              Sobrantes: {validationReport.extraCount}
+              Excedentes: {validationReport.extraCount}
             </span>
           </div>
+        </div>
+      )}
+
+      {/* MEIV-MC Stage 4: Step-by-Step Playback Controls Bar */}
+      {maxPlaybackStep > 0 && onActiveStepChange && (
+        <div className="px-3 py-2 bg-[#FDF2F8]/70 border-b border-[#FBCFE8] flex items-center gap-2 text-xs shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => {
+                setIsPlaying(false);
+                onActiveStepChange(Math.max(0, currentStepValue - 1));
+              }}
+              disabled={currentStepValue <= 0}
+              title="Paso anterior"
+              aria-label="Paso anterior"
+              className="p-1.5 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-[#333333] hover:border-[#A50076] disabled:opacity-40"
+            >
+              <SkipBack className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => {
+                if (isPlaying) {
+                  setIsPlaying(false);
+                } else {
+                  if (currentStepValue >= maxPlaybackStep) {
+                    onActiveStepChange(0);
+                  }
+                  setIsPlaying(true);
+                }
+              }}
+              title={isPlaying ? 'Pausar reproducción' : 'Reproducir paso a paso'}
+              aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+              className="p-1.5 rounded-lg bg-[#A50076] text-white hover:bg-[#8C0064]"
+            >
+              {isPlaying ? (
+                <Pause className="w-3.5 h-3.5" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                setIsPlaying(false);
+                onActiveStepChange(Math.min(maxPlaybackStep, currentStepValue + 1));
+              }}
+              disabled={currentStepValue >= maxPlaybackStep}
+              title="Paso siguiente"
+              aria-label="Paso siguiente"
+              className="p-1.5 rounded-lg bg-[#FFFFFF] border border-[#E5E5E5] text-[#333333] hover:border-[#A50076] disabled:opacity-40"
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <input
+            type="range"
+            min={0}
+            max={maxPlaybackStep}
+            value={currentStepValue}
+            onChange={(e) => {
+              setIsPlaying(false);
+              onActiveStepChange(Number(e.target.value));
+            }}
+            aria-label="Control deslizante de reproducción paso a paso"
+            className="flex-1 accent-[#A50076] h-2 cursor-pointer"
+          />
+
+          <span className="font-mono font-bold text-[11px] text-[#A50076] bg-[#FFFFFF] border border-[#FBCFE8] px-2 py-0.5 rounded-lg shrink-0">
+            Paso {currentStepValue}/{maxPlaybackStep}
+          </span>
         </div>
       )}
 
@@ -443,21 +635,19 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
       {/* Hardware Framebuffer HUD Footer */}
       <div className="px-3 py-2 bg-[#FFFFFF] border-t border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
         {hoverInfo ? (
-          <div className="flex items-center gap-3 text-[#333333]">
+          <div className="flex items-center gap-2.5 text-[#333333] flex-wrap">
             <span className="text-[#A50076] font-bold">
               (x: {hoverInfo.x}, y: {hoverInfo.y})
             </span>
-            <span className="text-[#6B7280]">
-              Idx[{hoverInfo.memoryIndex}]
-            </span>
+            <span className="text-[#6B7280]">Idx[{hoverInfo.memoryIndex}]</span>
             <span className="flex items-center gap-1.5">
               <span
                 className="w-3 h-3 rounded-sm border border-[#E5E5E5] inline-block"
                 style={{ backgroundColor: hoverInfo.color || '#FFFFFF' }}
               />
-              {hoverInfo.color && hoverInfo.rgb
-                ? `${hoverInfo.color} · RGB(${hoverInfo.rgb.join(',')})`
-                : 'Vacío (#FFFFFF)'}
+              {hoverInfo.color && hoverInfo.rgba
+                ? `RGBA(${hoverInfo.rgba[0]},${hoverInfo.rgba[1]},${hoverInfo.rgba[2]},${hoverInfo.rgba[3]})`
+                : 'Vacío'}
             </span>
             {hoverInfo.diffStatus && (
               <span className="text-[#A50076] font-bold">· {hoverInfo.diffStatus}</span>
@@ -465,11 +655,11 @@ export const FramebufferCanvas: React.FC<FramebufferCanvasProps> = ({
           </div>
         ) : (
           <span className="text-[#6B7280]">
-            Pasa el cursor sobre la rejilla para ver coordenadas (x, y) y color del píxel
+            Pasa el cursor sobre la rejilla para inspeccionar (x, y) y RGBA
           </span>
         )}
         <span className="text-[#6B7280] font-semibold">
-          {studentPixels.length} px activos
+          {displayedPixels.length} px activos
         </span>
       </div>
     </div>

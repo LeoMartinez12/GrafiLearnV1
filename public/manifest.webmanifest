@@ -1,0 +1,22 @@
+{
+  "name": "GrafiLearn — Laboratorio Interactivo de Graficación",
+  "short_name": "GrafiLearn",
+  "description": "Plataforma web interactiva y gamificada Zero-Setup alineada a MAP-EDIMC y MEIV-MC para la asignatura de Graficación (SCC-1010).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F7",
+  "theme_color": "#A50076",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

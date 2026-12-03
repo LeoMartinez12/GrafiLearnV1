@@ -211,65 +211,67 @@ export const LandingView: React.FC<LandingViewProps> = ({
   ];
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#FFFFFF] text-[#333333] flex flex-col justify-between">
-      {/* Top Minimalist Header */}
-      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 min-h-[4.5rem] py-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#A50076] border-b-4 border-[#700050] flex items-center justify-center text-white shrink-0">
-            <Cpu className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#FFFFFF] text-[#333333] flex flex-col justify-between pb-24 md:pb-0">
+      {/* Top Minimalist Header: single-row whitespace-nowrap on mobile */}
+      <header className="w-full max-w-6xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#A50076] border-b-4 border-[#700050] overflow-hidden flex items-center justify-center shrink-0">
+            <img
+              src="/logo.png"
+              alt="Logo GrafiLearn"
+              className="w-full h-full object-cover [image-rendering:pixelated]"
+            />
           </div>
-          <div>
-            <span className="font-display font-black text-2xl sm:text-3xl tracking-tight text-[#A50076]">
+          <div className="flex items-center">
+            <span className="font-display font-black text-xl sm:text-3xl tracking-tight text-[#A50076] whitespace-nowrap">
               GrafiLearn
             </span>
-            <span className="hidden md:inline-block ml-2.5 px-2.5 py-0.5 rounded-full text-xs font-display font-extrabold bg-[#FDF2F8] text-[#A50076]">
+            <span className="hidden md:inline-block ml-2.5 px-2.5 py-0.5 rounded-full text-xs font-display font-extrabold bg-[#FDF2F8] text-[#A50076] whitespace-nowrap">
               TecNM · SCC-1010
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {currentStudent ? (
             <button
               onClick={() => onNavigate('curriculum')}
-              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-[#FDF2F8] border-2 border-[#A50076] font-display font-extrabold text-[11px] sm:text-xs text-[#A50076] flex items-center gap-1.5 max-w-[180px] sm:max-w-none"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-[#FDF2F8] border-2 border-[#A50076] font-display font-extrabold text-[11px] sm:text-xs text-[#A50076] flex items-center gap-1.5 whitespace-nowrap"
             >
-              <UserCheck className="w-4 h-4 shrink-0" />
-              <span className="truncate">{currentStudent.controlNumber}</span>
+              <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>{currentStudent.controlNumber}</span>
             </button>
           ) : (
             <button
               onClick={() => onOpenAuthModal('login')}
-              className="btn-duo-neutral px-3 py-2 sm:px-4 text-[11px] sm:text-xs flex items-center gap-1.5"
+              className="btn-duo-neutral px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs flex items-center gap-1 whitespace-nowrap"
             >
-              <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A50076]" />
-              <span className="hidden sm:inline">YA TENGO UNA CUENTA</span>
-              <span className="sm:hidden">INGRESAR</span>
+              <LogIn className="w-3.5 h-3.5 text-[#A50076] shrink-0" />
+              <span>Iniciar sesión</span>
             </button>
           )}
 
           <button
             onClick={() => onNavigate('teacher')}
-            className="btn-duo-secondary px-3 py-2 sm:px-4 text-[11px] sm:text-xs flex items-center gap-1.5"
+            className="btn-duo-secondary px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs flex items-center gap-1 whitespace-nowrap"
           >
-            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">SOY DOCENTE</span>
-            <span className="sm:hidden">DOCENTE</span>
+            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+            <span>Docente</span>
           </button>
         </div>
       </header>
 
-      {/* Center 2-Column Hero */}
+      {/* Center 2-Column Hero: Headline + Buttons FIRST on mobile (order-1), Grid BELOW (order-2) */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-8">
         <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Interactive Pixel Grid Widget */}
-          <div className="lg:col-span-6 flex justify-center w-full min-w-0">
-            <div className="w-full max-w-[370px] p-4 sm:p-6 rounded-3xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-sm flex flex-col items-center">
+          {/* Interactive Pixel Grid Widget (order-2 on mobile, left on desktop) */}
+          <div className="order-2 lg:order-1 lg:col-span-6 flex justify-center w-full min-w-0">
+            <div className="w-full max-w-[360px] p-4 sm:p-6 rounded-3xl bg-[#FFFFFF] border-2 border-[#E5E5E5] shadow-sm flex flex-col items-center">
               <div className="w-full flex items-center justify-between gap-2 mb-3">
-                <span className="font-display font-extrabold text-[11px] sm:text-xs uppercase tracking-wider text-[#A50076] bg-[#FDF2F8] px-2.5 sm:px-3 py-1 rounded-full">
+                <span className="font-display font-extrabold text-[11px] sm:text-xs uppercase tracking-wider text-[#A50076] bg-[#FDF2F8] px-2.5 sm:px-3 py-1 rounded-full whitespace-nowrap">
                   Rejilla en Vivo · Clic
                 </span>
-                <span className="font-mono text-[11px] sm:text-xs text-[#6B7280]">
+                <span className="font-mono text-[11px] sm:text-xs text-[#6B7280] whitespace-nowrap">
                   ({startPt[0]},{startPt[1]}) → ({endPt[0]},{endPt[1]})
                 </span>
               </div>
@@ -297,10 +299,10 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Headline & Duolingo-style Stacked Buttons */}
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5 sm:space-y-6 min-w-0">
+          {/* Headline & Stacked Buttons (order-1 on mobile, right on desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5 sm:space-y-6 min-w-0">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FDF2F8] border border-[#FBCFE8] text-xs font-display font-extrabold text-[#A50076]">
-              <span>Asignatura Oficial: Graficación (Clave: SCC-1010)</span>
+              <span>MAP-EDIMC · Graficación (SCC-1010)</span>
             </div>
 
             <h1 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-[40px] text-[#333333] leading-[1.2]">
@@ -309,10 +311,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
             </h1>
 
             <p className="text-[#6B7280] text-sm sm:text-base leading-relaxed max-w-md">
-              Programa algoritmos de rasterización y matrices 2D en Python directamente en tu navegador. Sin instalar nada y con validación píxel a píxel en tiempo real.
+              Domina 12 retos interactivos de rasterización, antialiasing, recorte, matrices 3×3, curvas de Bézier y fractales en Python directamente en tu navegador.
             </p>
 
-            {/* Stacked Uniform Width Tactile Buttons */}
             <div className="w-full max-w-xs space-y-3 pt-1">
               <button
                 onClick={() => {
@@ -339,7 +340,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
                 className="btn-duo-neutral w-full py-3 px-6 text-xs flex items-center justify-center gap-2"
               >
                 <GraduationCap className="w-4 h-4 text-[#A50076]" />
-                <span>PANEL DOCENTE (GESTIÓN DE GRUPO)</span>
+                <span>PANEL DOCENTE</span>
               </button>
             </div>
           </div>

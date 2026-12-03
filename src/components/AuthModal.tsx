@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
-  Cpu,
   KeyRound,
   LogIn,
   Mail,
@@ -126,8 +125,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Brand Header */}
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#A50076] border-b-4 border-[#700050] flex items-center justify-center text-white shrink-0">
-            <Cpu className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-[#A50076] border-b-4 border-[#700050] overflow-hidden flex items-center justify-center shrink-0">
+            <img
+              src="/logo.png"
+              alt="Logo GrafiLearn"
+              className="w-full h-full object-cover [image-rendering:pixelated]"
+            />
           </div>
           <div>
             <span className="text-[11px] font-display font-extrabold uppercase text-[#A50076] bg-[#FDF2F8] px-2.5 py-0.5 rounded-full">

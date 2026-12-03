@@ -8,13 +8,19 @@ import {
   Cpu,
   Grid,
   Layers,
+  Lightbulb,
   Lock,
   Sparkles,
   TrendingUp,
   Trophy,
   Zap,
 } from 'lucide-react';
-import { BadgeInfo, GamificationState, StudentAccount } from '../../types/gamification';
+import {
+  BadgeInfo,
+  GamificationState,
+  StudentAccount,
+  TeacherMultiplier,
+} from '../../types/gamification';
 import { BADGE_CATALOG, getTechnicalRank } from '../../hooks/useGamification';
 import { AppView, ChallengeDefinition } from '../../types/challenge';
 import { Navbar } from '../Navbar';
@@ -28,6 +34,8 @@ interface BadgesViewProps {
   xpProgressInLevel: number;
   xpProgressPercent: number;
   averageAccuracy: number;
+  xpMultiplier: TeacherMultiplier;
+  nextHintProgress: number;
   onOpenChallenge: (challengeId: number) => void;
   currentStudent?: StudentAccount | null;
   onOpenAuthModal?: () => void;
@@ -43,6 +51,8 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
   xpProgressInLevel,
   xpProgressPercent,
   averageAccuracy,
+  xpMultiplier,
+  nextHintProgress,
   onOpenChallenge,
   currentStudent,
   onOpenAuthModal,
@@ -71,37 +81,51 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row">
-      {/* Left Fixed Navigation Sidebar / Mobile Top + Bottom Bar */}
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col md:flex-row">
+      {/* Left Fixed Navigation Sidebar / Mobile Compact Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
         gamification={gamification}
         totalChallenges={challenges.length}
+        xpMultiplier={xpMultiplier}
         currentStudent={currentStudent}
         onOpenAuthModal={onOpenAuthModal}
         onLogoutStudent={onLogoutStudent}
       />
 
       {/* Main Content Container */}
-      <div className="flex-1 min-w-0 max-w-5xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8 pb-24 lg:pb-10 space-y-6 sm:space-y-8">
+      <div className="flex-1 min-w-0 max-w-5xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8 pb-28 md:pb-8 space-y-6 sm:space-y-8">
         {/* STUDENT PROFILE HEADER CARD */}
-        <section className="p-6 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <section className="p-5 sm:p-6 rounded-2xl bg-[#FFFFFF] border-2 border-[#E5E5E5] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 flex items-center gap-4">
-            {/* Geometric Avatar */}
-            <div className="w-20 h-20 rounded-3xl bg-[#A50076] border-b-4 border-[#700050] flex items-center justify-center text-white shrink-0 shadow-sm">
-              <Trophy className="w-10 h-10" />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#A50076] border-b-4 border-[#700050] flex items-center justify-center text-white shrink-0 shadow-sm">
+              <Trophy className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
 
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-display font-extrabold uppercase text-[#A50076] bg-[#FDF2F8] px-3 py-0.5 rounded-full">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Nivel {gamification.level} · Perfil MDA</span>
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-xs font-display font-extrabold uppercase text-[#A50076] bg-[#FDF2F8] px-2.5 py-0.5 rounded-full">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Nivel {gamification.level} · Perfil MDA
+                </span>
+                {xpMultiplier > 1 && (
+                  <span className="inline-flex items-center gap-1 text-xs font-display font-bold px-2.5 py-0.5 rounded-full bg-[#FDF2F8] text-[#333333] border border-[#F5D0FE]">
+                    <Zap className="w-3.5 h-3.5 text-[#A50076]" strokeWidth={2.25} />
+                    Bono Docente {xpMultiplier}x
+                  </span>
+                )}
               </div>
-              <h1 className="font-display font-black text-2xl text-[#333333]">
+              <h1 className="font-display font-black text-xl sm:text-2xl text-[#333333]">
                 {rank.title}
               </h1>
               <p className="text-xs text-[#6B7280]">{rank.subtitle}</p>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold text-[#333333] bg-[#FDF2F8] border border-[#F5D0FE] px-2.5 py-1 rounded-full">
+                <Lightbulb className="w-4 h-4 text-[#A50076] shrink-0" strokeWidth={2.25} />
+                <span>
+                  {gamification.hintTokens} fichas de pista · Próxima pista: {nextHintProgress}/3 retos
+                </span>
+              </div>
             </div>
           </div>
 
@@ -123,7 +147,7 @@ export const BadgesView: React.FC<BadgesViewProps> = ({
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
               <div className="p-2 rounded-xl bg-[#FFFFFF] border border-[#E5E5E5]">
                 <div className="font-display font-black text-base text-[#A50076]">
-                  {gamification.unlockedBadges.length}/6
+                  {gamification.unlockedBadges.length}/{BADGE_CATALOG.length}
                 </div>
                 <div className="text-[10px] font-bold text-[#6B7280]">Logros</div>
               </div>

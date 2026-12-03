@@ -15,13 +15,18 @@ import { FramebufferCanvas } from '../FramebufferCanvas';
 import { MathInspector } from '../MathInspector';
 import { CHALLENGES, DEFAULT_PLAYGROUND_CODE } from '../../data/challenges';
 import { AppView, CodeExampleSnippet } from '../../types/challenge';
-import { GamificationState, StudentAccount } from '../../types/gamification';
+import {
+  GamificationState,
+  StudentAccount,
+  TeacherMultiplier,
+} from '../../types/gamification';
 import { Navbar } from '../Navbar';
 
 interface PlaygroundViewProps {
   activeView: AppView;
   onSelectView: (view: AppView) => void;
   gamification: GamificationState;
+  xpMultiplier: TeacherMultiplier;
   code: string;
   onChangeCode: (newCode: string) => void;
   sandboxStatus: SandboxStatus;
@@ -165,6 +170,7 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
   activeView,
   onSelectView,
   gamification,
+  xpMultiplier,
   code,
   onChangeCode,
   sandboxStatus,
@@ -179,11 +185,13 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
   const [rightTab, setRightTab] = useState<'canvas' | 'inspector'>('canvas');
   const [mobilePane, setMobilePane] = useState<'code' | 'canvas'>('code');
   const [activePaletteIdx, setActivePaletteIdx] = useState<number>(0);
+  const [activeStep, setActiveStep] = useState<number | null>(null);
 
   const isRunning = sandboxStatus === 'running';
   const isLoading = sandboxStatus === 'loading';
 
   const handleRun = useCallback(() => {
+    setActiveStep(null);
     onRunCode(code, gridSize, gridSize).then(() => {
       if (window.innerWidth < 1024) {
         setMobilePane('canvas');
@@ -205,13 +213,14 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
   };
 
   return (
-    <div className="h-[100dvh] w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col lg:flex-row pb-[64px] lg:pb-0">
-      {/* Left Navigation Sidebar / Mobile Top + Bottom Bar */}
+    <div className="h-[100dvh] w-full overflow-x-hidden bg-[#F7F7F7] text-[#333333] flex flex-col md:flex-row pb-[68px] md:pb-0">
+      {/* Left Navigation Sidebar / Mobile Compact Top + Bottom Bar */}
       <Navbar
         activeView={activeView}
         onSelectView={onSelectView}
         gamification={gamification}
         totalChallenges={CHALLENGES.length}
+        xpMultiplier={xpMultiplier}
         currentStudent={currentStudent}
         onOpenAuthModal={onOpenAuthModal}
         onLogoutStudent={onLogoutStudent}
@@ -371,15 +380,22 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
                   gridWidth={gridSize}
                   gridHeight={gridSize}
                   studentPixels={executionResult?.pixels || []}
+                  pixelTrace={executionResult?.pixelTrace || []}
+                  totalSteps={executionResult?.steps.length || 0}
+                  activeStep={activeStep}
+                  onActiveStepChange={setActiveStep}
                   onChangeGridSize={setGridSize}
                   allowedGridSizes={[16, 24, 32, 48, 64]}
                   showOracleControls={false}
                 />
               ) : (
                 <MathInspector
-                  challenge={CHALLENGES[4]}
+                  challenge={CHALLENGES[9]}
                   steps={executionResult?.steps || []}
+                  activeStep={activeStep}
+                  onSelectStep={(s) => setActiveStep(s)}
                   matrix3x3={executionResult?.matrix3x3 || null}
+                  matrixLogs={executionResult?.matrixLogs || []}
                   transformedVertices={executionResult?.transformedVertices || []}
                 />
               )}
@@ -388,7 +404,7 @@ export const PlaygroundView: React.FC<PlaygroundViewProps> = ({
         </div>
 
         {/* Duolingo-style Bottom Action Footer */}
-        <footer className="h-16 sm:h-20 px-3 sm:px-6 bg-[#FFFFFF] border-t-2 border-[#E5E5E5] flex items-center justify-between gap-2 shrink-0">
+        <footer className="shrink-0 px-3 sm:px-6 pt-3 pb-4 mb-0 bg-[#FFFFFF] border-t-2 border-[#E5E5E5] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => onChangeCode(DEFAULT_PLAYGROUND_CODE)}
